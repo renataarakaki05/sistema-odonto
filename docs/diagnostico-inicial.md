@@ -87,6 +87,6 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 5. **Métodos de pago.** Solo Efectivo y Transferencia; confirmar si se usa tarjeta.
 6. **Alertas programadas.** SQL Server Express no ejecuta trabajos del Agent, así que las alertas por tiempo (deudas) conviene resolverlas con una vista que la aplicación consulte.
 
-## 4. Pendiente de verificar
+## 4. Verificación de los triggers
 
-- Comportamiento real de los 5 triggers. `Turno` está vacía y no hay registro de las pruebas; solo existe el script [`prueba_pagocargo_cargo_anulado.sql`](../base-de-datos/pruebas/prueba_pagocargo_cargo_anulado.sql).
+Los 5 triggers se probaron el 2/12/2026: funcionan tal como están escritos. El detalle y los huecos que quedaron confirmados están en [resultados-pruebas.md](resultados-pruebas.md).

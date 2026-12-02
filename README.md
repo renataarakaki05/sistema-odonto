@@ -25,9 +25,10 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 ```
 base-de-datos/
   01_esquema_actual.sql   Esquema completo: 19 tablas, restricciones y triggers
-  pruebas/                Scripts para probar las reglas de negocio
+  pruebas/                Pruebas de turnos, disponibilidad y pagos (no dejan datos)
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes
+  resultados-pruebas.md   Qué controla hoy la base y qué falta
 ```
 
 ## Cómo crear la base

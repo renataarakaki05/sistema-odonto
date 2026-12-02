@@ -1,0 +1,11 @@
+# Archivos reales de pacientes (fotos, firmas, comprobantes): datos de salud, nunca al repositorio
+archivos/
+
+# Backups de la base
+*.bak
+
+# Visual Studio / .NET
+.vs/
+bin/
+obj/
+*.user

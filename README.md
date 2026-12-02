@@ -1,1 +1,42 @@
-# sistema-odonto
+# Sistema de gestión odontológica
+
+Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y una recepcionista) que reemplaza las fichas en papel y la agenda en Google Calendar. Centraliza pacientes, historia clínica, cuestionarios médicos, turnos, consultas, procedimientos, cobros, deudas y comprobantes.
+
+> Proyecto en desarrollo. Por ahora está construida la base de datos; el backend y el frontend vienen después.
+
+## Funcionalidades previstas
+
+- **Pacientes:** datos personales y de contacto, obra social, fotos y documentación.
+- **Historia clínica:** cuestionarios médicos versionados (una actualización nunca pisa la anterior) e historial cronológico de consultas.
+- **Turnos:** agenda por disponibilidad de la odontóloga, duración por defecto de 30 minutos, sin superposiciones e historial de cambios.
+- **Asistencia:** la llegada del paciente (Presente / Tardanza / Ausente) se registra aparte de la confirmación de la atención por parte de la odontóloga.
+- **Consultas:** procedimientos, observaciones, fotos y firma del paciente.
+- **Cobros:** cargos y pagos independientes, pagos parciales aplicados a uno o varios cargos, saldos y alertas de deuda.
+- **Obras sociales:** tarifas y condiciones según la cobertura (OSDE, Swiss Medical, Galeno, Medifé).
+- **Usuarios:** permisos por rol (odontóloga / recepcionista) y auditoría.
+
+## Tecnologías
+
+- SQL Server Express + SQL Server Management Studio
+- T-SQL: restricciones, claves foráneas y triggers para las reglas de negocio
+
+## Estructura
+
+```
+base-de-datos/
+  01_esquema_actual.sql   Esquema completo: 19 tablas, restricciones y triggers
+  pruebas/                Scripts para probar las reglas de negocio
+docs/
+  diagnostico-inicial.md  Estado de la base y reglas pendientes
+```
+
+## Cómo crear la base
+
+1. Abrir `base-de-datos/01_esquema_actual.sql` en SSMS, conectado a una instancia de SQL Server.
+2. Ejecutarlo: crea la base `SistemaOdontologico` con todas sus tablas y triggers.
+
+Para insertar o modificar turnos hay que identificar antes al usuario, porque el historial lo registra:
+
+```sql
+EXEC sp_set_session_context 'IdUsuario', 1;
+```

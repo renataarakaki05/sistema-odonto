@@ -1,0 +1,92 @@
+# Diagnóstico inicial de la base de datos
+
+Fecha: 2 de diciembre de 2026
+Alcance: auditoría de solo lectura de la base `SistemaOdontologico` (SQL Server Express). No se modificó nada.
+
+El esquema completo exportado de la base real está en [`base-de-datos/01_esquema_actual.sql`](../base-de-datos/01_esquema_actual.sql).
+
+## 1. Qué existe
+
+| Elemento | Cantidad | Detalle |
+|---|---|---|
+| Tablas | 19 | Ver lista abajo |
+| Claves foráneas | 34 | Todas con `NO ACTION` (no hay borrado en cascada) |
+| Restricciones CHECK | 20 | Estados, importes y horarios |
+| Triggers | 5 | Turnos, disponibilidad y aplicación de pagos |
+| Procedimientos almacenados | 0 | |
+| Vistas / funciones | 0 | |
+| Backend / frontend | No existen | |
+
+Datos actuales: solo registros de prueba (1 usuario odontóloga, 1 paciente, 1 consulta, 1 cargo de $30.000 y 1 pago parcial de $10.000 aplicado a ese cargo). `Turno`, `Disponibilidad`, `CuestionarioMedico`, `Foto`, `FirmaConsulta` y `Auditoria` están vacías.
+
+### Tablas reales vs. modelo conceptual
+
+| Modelo conceptual | Tabla real |
+|---|---|
+| Paciente | `Paciente` (incluye obra social, n.º de afiliado y plan como texto) |
+| HistoriaClinica | **No existe como tabla.** La información general queda repartida entre `Paciente` y `CuestionarioMedico` |
+| Cuestionario | `CuestionarioMedico` (cada vez que el paciente lo completa se agrega una fila; respuestas en `Respuestas nvarchar(max)`) |
+| VersionCuestionario | `VersionFormularioMedico` (versiones del **formulario en blanco**, no de las respuestas) |
+| Consulta | `Consulta` |
+| Procedimiento | `Procedimiento` |
+| Firma | `FirmaConsulta` (una por consulta, restricción UNIQUE) |
+| Foto | `Foto` (por paciente y, opcionalmente, por consulta) |
+| Turno | `Turno` (incluye llegada y confirmación de la atención) |
+| HistorialTurno | `HistorialTurno` |
+| Disponibilidad | `Disponibilidad` (estados `Disponible` / `Bloqueada`) |
+| Tarifa | `Tarifa` (con vigencia desde/hasta) |
+| Cargo | `Cargo` (estados `Activo` / `Anulado`) |
+| Pago | `Pago` (métodos `Efectivo` / `Transferencia`) |
+| PagoCargo | `PagoCargo` |
+| Comprobante | `ComprobantePago` (comprobantes de transferencia con estado de revisión) |
+| Usuario | `Usuario` (roles `Odontologa` / `Recepcionista`) |
+| Auditoria | `Auditoria` |
+| — | `Notificacion` (no figuraba en el modelo) |
+| — | `ContactoDeuda` (registro de contactos por deuda; no figuraba) |
+
+Fotos, firmas y comprobantes se guardan como rutas (`RutaRelativa`, `RutaFirma`), con los archivos fuera de SQL Server, tal como se había decidido.
+
+### Triggers
+
+| Trigger | Tabla | Qué hace | Error |
+|---|---|---|---|
+| `TR_Turno_EvitarSuperposicion` | Turno | Impide dos turnos `Reservado` superpuestos para la misma odontóloga | 50004 |
+| `TR_Turno_ValidarDisponibilidad` | Turno | Exige que un turno reservado caiga dentro de una disponibilidad y fuera de bloqueos | 50005 |
+| `TR_Turno_RegistrarHistorial` | Turno | Graba cada alta o cambio en `HistorialTurno`; exige usuario vía `SESSION_CONTEXT` y motivo al cancelar | 50007, 50008 |
+| `TR_Disponibilidad_ProtegerTurnos` | Disponibilidad | **Bloquea** cualquier cambio de disponibilidad que deje turnos reservados afuera | 50006 |
+| `TR_PagoCargo_ValidarAplicacion` | PagoCargo | Pago y cargo del mismo paciente, sin cargos anulados, sin aplicar más que el pago ni más que el cargo | 50001, 50009, 50002, 50003 |
+
+Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de turnos si antes no se ejecutó `EXEC sp_set_session_context 'IdUsuario', <id>;`. Es intencional, pero hay que tenerlo en cuenta al probar desde SSMS.
+
+## 2. Reglas de negocio
+
+| Regla | Estado | Comentario |
+|---|---|---|
+| Sin turnos superpuestos | ✅ | Trigger; ignora cancelados |
+| Turno y consulta son entidades distintas | ✅ | Tablas separadas |
+| Llegada separada de la confirmación de la atención | ✅ | Columnas distintas en `Turno` + CHECK coherentes |
+| Estados de asistencia Ausente / Tardanza / Presente | ✅ | Más `Pendiente` como estado inicial |
+| Historial de cambios de turnos | ✅ | Trigger con usuario y motivo de cancelación |
+| Pagos parciales; cargos y pagos separados | ✅ | `PagoCargo` bien validado |
+| Firma vinculada a la consulta | ✅ | UNIQUE por consulta |
+| Cuestionarios versionados sin sobrescribir | 🟡 | Se agrega una fila por cada vez, pero nada impide hacer UPDATE o DELETE de las anteriores |
+| Turno de 30 min por defecto | 🟡 | Sin valor por defecto; resolver en la aplicación o en un procedimiento |
+| Permisos por rol | 🟡 | Existe `Rol`, pero nada impide asignar un turno o una disponibilidad a una recepcionista como "odontóloga" |
+| Cambio de disponibilidad → notificar, no reprogramar | ❌ | El trigger **bloquea** el cambio en lugar de notificar |
+| Consulta con odontóloga responsable y turno | ❌ | `Consulta` no tiene `IdOdontologa` ni `IdTurno` |
+| Alerta de deudas con más de 3 días | ❌ | No hay mecanismo ni vista de saldos |
+| Tarifas y condiciones por obra social (token OSDE, copago Swiss Medical) | ❌ | `ObraSocial` es texto libre; `Tarifa` no se vincula a coberturas |
+| Auditoría de acciones | ❌ | La tabla existe, pero nada la llena |
+
+## 3. Inconsistencias a decidir antes de modificar
+
+1. **Disponibilidad.** La regla dice "detectar y notificar"; el trigger bloquea. La columna `Turno.TieneConflictoHorario` existe pero no se usa, lo que sugiere que la idea original era marcar los turnos en conflicto.
+2. **`Notificacion.IdConsulta` es obligatorio.** No sirve para notificar turnos afectados ni deudas.
+3. **Integridad de pagos fuera de `PagoCargo`.** Anular un cargo con pagos aplicados, o bajar el importe de un `Pago` o `Cargo` ya aplicado, no se controla.
+4. **Referencias cruzadas sin validar.** `Foto.IdConsulta`, `Cargo.IdConsulta` y `ComprobantePago.IdPago` pueden apuntar a registros de otro paciente.
+5. **Métodos de pago.** Solo Efectivo y Transferencia; confirmar si se usa tarjeta.
+6. **Alertas programadas.** SQL Server Express no ejecuta trabajos del Agent, así que las alertas por tiempo (deudas) conviene resolverlas con una vista que la aplicación consulte.
+
+## 4. Pendiente de verificar
+
+- Comportamiento real de los 5 triggers. `Turno` está vacía y no hay registro de las pruebas; solo existe el script [`prueba_pagocargo_cargo_anulado.sql`](../base-de-datos/pruebas/prueba_pagocargo_cargo_anulado.sql).

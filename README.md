@@ -24,7 +24,8 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 
 ```
 base-de-datos/
-  01_esquema_actual.sql   Esquema completo: 19 tablas, restricciones y triggers
+  01_esquema_actual.sql   Esquema completo y vigente: 19 tablas, restricciones y triggers
+  02_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
   pruebas/                Pruebas de turnos, disponibilidad y pagos (no dejan datos)
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes
@@ -36,7 +37,7 @@ docs/
 1. Abrir `base-de-datos/01_esquema_actual.sql` en SSMS, conectado a una instancia de SQL Server.
 2. Ejecutarlo: crea la base `SistemaOdontologico` con todas sus tablas y triggers.
 
-Para insertar o modificar turnos hay que identificar antes al usuario, porque el historial lo registra:
+Para insertar o modificar turnos, o cambiar la disponibilidad cuando afecta turnos, hay que identificar antes al usuario, porque el historial lo registra:
 
 ```sql
 EXEC sp_set_session_context 'IdUsuario', 1;

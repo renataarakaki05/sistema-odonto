@@ -72,7 +72,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 | Cuestionarios versionados sin sobrescribir | 🟡 | Se agrega una fila por cada vez, pero nada impide hacer UPDATE o DELETE de las anteriores |
 | Turno de 30 min por defecto | 🟡 | Sin valor por defecto; resolver en la aplicación o en un procedimiento |
 | Permisos por rol | 🟡 | Existe `Rol`, pero nada impide asignar un turno o una disponibilidad a una recepcionista como "odontóloga" |
-| Cambio de disponibilidad → notificar, no reprogramar | ❌ | El trigger **bloquea** el cambio en lugar de notificar |
+| Cambio de disponibilidad → notificar, no reprogramar | ❌ → ✅ | El trigger **bloqueaba** el cambio. Resuelto en la migración 02: marca el turno y avisa a recepción |
 | Consulta con odontóloga responsable y turno | ❌ | `Consulta` no tiene `IdOdontologa` ni `IdTurno` |
 | Alerta de deudas con más de 3 días | ❌ | No hay mecanismo ni vista de saldos |
 | Tarifas y condiciones por obra social (token OSDE, copago Swiss Medical) | ❌ | `ObraSocial` es texto libre; `Tarifa` no se vincula a coberturas |
@@ -80,8 +80,8 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 
 ## 3. Inconsistencias a decidir antes de modificar
 
-1. **Disponibilidad.** La regla dice "detectar y notificar"; el trigger bloquea. La columna `Turno.TieneConflictoHorario` existe pero no se usa, lo que sugiere que la idea original era marcar los turnos en conflicto.
-2. **`Notificacion.IdConsulta` es obligatorio.** No sirve para notificar turnos afectados ni deudas.
+1. ~~**Disponibilidad.** La regla dice "detectar y notificar"; el trigger bloquea.~~ Resuelto (migración 02): se decidió avisar y marcar con `Turno.TieneConflictoHorario`.
+2. ~~**`Notificacion.IdConsulta` es obligatorio.**~~ Resuelto en parte (migración 02): ahora una notificación puede apuntar a un turno y dirigirse a un rol. Para las alertas de deuda todavía falta poder referirse a un paciente o a un cargo.
 3. **Integridad de pagos fuera de `PagoCargo`.** Anular un cargo con pagos aplicados, o bajar el importe de un `Pago` o `Cargo` ya aplicado, no se controla.
 4. **Referencias cruzadas sin validar.** `Foto.IdConsulta`, `Cargo.IdConsulta` y `ComprobantePago.IdPago` pueden apuntar a registros de otro paciente.
 5. **Métodos de pago.** Solo Efectivo y Transferencia; confirmar si se usa tarjeta.

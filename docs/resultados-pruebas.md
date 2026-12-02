@@ -5,7 +5,12 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** de 36 pruebas, las 27 que prueban lo que los triggers y restricciones dicen hacer dieron **OK**. Las 9 marcadas **[Hueco]** fallan a propósito: son reglas de negocio que la base todavía no controla.
+**Resumen:** de 44 pruebas, las 36 que prueban lo que los triggers y restricciones dicen hacer dieron **OK**. Las 8 marcadas **[Hueco]** fallan a propósito: son reglas de negocio que la base todavía no controla.
+
+| Fecha | Cambio |
+|---|---|
+| 2/12/2026 | Primera corrida: 27 OK, 9 huecos |
+| 2/12/2026 | Migración 02 (conflictos de disponibilidad): se resolvió el hueco de disponibilidad y se agregaron pruebas. 36 OK, 8 huecos |
 
 ## Cómo correrlas
 
@@ -36,19 +41,27 @@ sqlcmd -S ".\SQLEXPRESS" -E -C -W -s "|" -f 65001 -i "base-de-datos\pruebas\01_p
 | 15 | [Hueco] Dar un turno con una recepcionista como odontóloga | Rechazo | ❌ Se permite |
 | 16 | [Hueco] Turno sin hora de fin (30 min por defecto) | Permitido | ❌ Error 515 (fin obligatorio) |
 
-## Disponibilidad ([02_prueba_disponibilidad.sql](../base-de-datos/pruebas/02_prueba_disponibilidad.sql))
+## Disponibilidad y conflictos ([02_prueba_disponibilidad.sql](../base-de-datos/pruebas/02_prueba_disponibilidad.sql))
+
+Desde la migración 02, un cambio de disponibilidad que deja turnos afuera **se acepta**: los turnos quedan marcados (`TieneConflictoHorario = 1`) y se crea un aviso para recepción. Nunca se reprograman solos.
 
 | # | Prueba | Esperado | Resultado |
 |---|---|---|---|
-| 1 | Borrar una disponibilidad que tiene un turno reservado | Error 50006 | ✅ OK |
-| 2 | Bloquear un horario que pisa un turno reservado | Error 50006 | ✅ OK |
-| 3 | Achicar una disponibilidad dejando afuera un turno | Error 50006 | ✅ OK |
-| 4 | Achicar una disponibilidad sin afectar turnos | Permitido | ✅ OK |
-| 5 | Bloquear un horario libre | Permitido | ✅ OK |
-| 6 | Borrar una disponibilidad cuyo único turno está cancelado | Permitido | ✅ OK |
-| 7 | [Hueco] Bloquear un horario con turno: se permite y el turno queda marcado en conflicto | Permitido | ❌ Error 50006 |
-
-La prueba 7 refleja lo que pide el documento de requisitos (avisar, no bloquear). El trigger hace lo contrario, a propósito; hay que decidir cuál de los dos comportamientos queremos.
+| 1 | Bloquear un horario con dos turnos: se marcan, se avisa a recepción y queda en el historial | Permitido | ✅ OK |
+| 2 | Borrar la disponibilidad de un turno: se marca | Permitido | ✅ OK |
+| 3 | Achicar una disponibilidad: se marca solo el turno que quedó afuera | Permitido | ✅ OK |
+| 4 | Cambios que no afectan turnos no marcan ni avisan | Permitido | ✅ OK |
+| 5 | Un turno cancelado no genera conflicto | Permitido | ✅ OK |
+| 6 | Un turno pasado no genera conflicto | Permitido | ✅ OK |
+| 7 | Un segundo cambio sobre un turno ya marcado no duplica el aviso | Permitido | ✅ OK |
+| 8 | Quitar el bloqueo apaga la marca y resuelve el aviso | Permitido | ✅ OK |
+| 9 | Reprogramar un turno en conflicto a un horario libre lo resuelve | Permitido | ✅ OK |
+| 10 | Reprogramar un turno en conflicto a otro horario bloqueado | Error 50005 | ✅ OK |
+| 11 | Cancelar un turno en conflicto lo resuelve | Permitido | ✅ OK |
+| 12 | Registrar la llegada en un turno en conflicto (la marca sigue) | Permitido | ✅ OK |
+| 13 | Cambiar la disponibilidad que afecta turnos sin identificar al usuario | Error 50007 | ✅ OK |
+| 14 | Dos notificaciones del mismo tipo para una consulta | Error 2601 (índice único) | ✅ OK |
+| 15 | Notificación sin consulta ni turno | Error 547 (CHECK) | ✅ OK |
 
 ## Cargos y pagos ([03_prueba_pagos.sql](../base-de-datos/pruebas/03_prueba_pagos.sql))
 
@@ -72,9 +85,9 @@ Los huecos 10 a 13 tienen la misma causa: `TR_PagoCargo_ValidarAplicacion` solo 
 
 ## Conclusión
 
-- Los 5 triggers **funcionan** tal como están escritos.
-- Los huecos se agrupan en cuatro temas:
-  1. **Disponibilidad:** decidir si se bloquea (como hoy) o se avisa (como pide el documento).
-  2. **Roles:** nada verifica que quien atiende o confirma sea una odontóloga.
-  3. **Coherencia del turno:** no se puede confirmar la atención de un ausente, y la duración de 30 minutos por defecto no existe.
-  4. **Pagos:** faltan controles en `Cargo` y `Pago` equivalentes a los de `PagoCargo`.
+- Los 6 triggers **funcionan** tal como están escritos.
+- ~~Disponibilidad: bloquear o avisar~~ → resuelto en la migración 02 (avisar y marcar).
+- Los huecos que quedan se agrupan en tres temas:
+  1. **Roles:** nada verifica que quien atiende o confirma sea una odontóloga.
+  2. **Coherencia del turno:** se puede confirmar la atención de un paciente ausente, y la duración de 30 minutos por defecto no existe.
+  3. **Pagos:** faltan controles en `Cargo` y `Pago` equivalentes a los de `PagoCargo`.

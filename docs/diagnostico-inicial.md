@@ -67,7 +67,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 | Llegada separada de la confirmación de la atención | ✅ | Columnas distintas en `Turno` + CHECK coherentes |
 | Estados de asistencia Ausente / Tardanza / Presente | ✅ | Más `Pendiente` como estado inicial |
 | Historial de cambios de turnos | ✅ | Trigger con usuario y motivo de cancelación |
-| Pagos parciales; cargos y pagos separados | ✅ | `PagoCargo` bien validado |
+| Pagos parciales; cargos y pagos separados | ✅ | `PagoCargo` bien validado; desde la migración 03 también se controlan los cambios en `Cargo` y `Pago` |
 | Firma vinculada a la consulta | ✅ | UNIQUE por consulta |
 | Cuestionarios versionados sin sobrescribir | 🟡 | Se agrega una fila por cada vez, pero nada impide hacer UPDATE o DELETE de las anteriores |
 | Turno de 30 min por defecto | 🟡 | Sin valor por defecto; resolver en la aplicación o en un procedimiento |
@@ -82,7 +82,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 
 1. ~~**Disponibilidad.** La regla dice "detectar y notificar"; el trigger bloquea.~~ Resuelto (migración 02): se decidió avisar y marcar con `Turno.TieneConflictoHorario`.
 2. ~~**`Notificacion.IdConsulta` es obligatorio.**~~ Resuelto en parte (migración 02): ahora una notificación puede apuntar a un turno y dirigirse a un rol. Para las alertas de deuda todavía falta poder referirse a un paciente o a un cargo.
-3. **Integridad de pagos fuera de `PagoCargo`.** Anular un cargo con pagos aplicados, o bajar el importe de un `Pago` o `Cargo` ya aplicado, no se controla.
+3. ~~**Integridad de pagos fuera de `PagoCargo`.**~~ Resuelto (migración 03): triggers en `Cargo` y `Pago`; para anular un cargo pagado hay que desaplicar sus pagos primero. (Antes: anular un cargo con pagos aplicados, o bajar el importe de un `Pago` o `Cargo` ya aplicado, no se controlaba.)
 4. **Referencias cruzadas sin validar.** `Foto.IdConsulta`, `Cargo.IdConsulta` y `ComprobantePago.IdPago` pueden apuntar a registros de otro paciente.
 5. **Métodos de pago.** Solo Efectivo y Transferencia; confirmar si se usa tarjeta.
 6. **Alertas programadas.** SQL Server Express no ejecuta trabajos del Agent, así que las alertas por tiempo (deudas) conviene resolverlas con una vista que la aplicación consulte.

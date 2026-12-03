@@ -5,12 +5,13 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** de 44 pruebas, las 36 que prueban lo que los triggers y restricciones dicen hacer dieron **OK**. Las 8 marcadas **[Hueco]** fallan a propósito: son reglas de negocio que la base todavía no controla.
+**Resumen:** de 49 pruebas, las 45 que prueban lo que los triggers y restricciones dicen hacer dieron **OK**. Las 4 marcadas **[Hueco]** fallan a propósito: son reglas de negocio que la base todavía no controla.
 
 | Fecha | Cambio |
 |---|---|
 | 2/12/2026 | Primera corrida: 27 OK, 9 huecos |
 | 2/12/2026 | Migración 02 (conflictos de disponibilidad): se resolvió el hueco de disponibilidad y se agregaron pruebas. 36 OK, 8 huecos |
+| 2/12/2026 | Migración 03 (integridad de pagos): se resolvieron los 4 huecos de pagos y se agregaron pruebas. 45 OK, 4 huecos |
 
 ## Cómo correrlas
 
@@ -76,18 +77,23 @@ Desde la migración 02, un cambio de disponibilidad que deja turnos afuera **se 
 | 7 | Aplicar a un cargo más de lo que vale | Error 50003 | ✅ OK |
 | 8 | Aplicar dos veces el mismo pago al mismo cargo | Error 2627 (UNIQUE) | ✅ OK |
 | 9 | Pago con importe cero | Error 547 (CHECK) | ✅ OK |
-| 10 | [Hueco] Anular un cargo que ya tiene pagos aplicados | Rechazo | ❌ Se permite |
-| 11 | [Hueco] Bajar el importe de un pago por debajo de lo ya aplicado | Rechazo | ❌ Se permite |
-| 12 | [Hueco] Bajar el importe de un cargo por debajo de lo ya pagado | Rechazo | ❌ Se permite |
-| 13 | [Hueco] Pasar un pago ya aplicado a otro paciente | Rechazo | ❌ Se permite |
+| 10 | Anular un cargo que ya tiene pagos aplicados | Error 50010 | ✅ OK |
+| 11 | Desaplicar el pago y después anular el cargo (la plata queda libre) | Permitido | ✅ OK |
+| 12 | Bajar el importe de un pago por debajo de lo ya aplicado | Error 50002 | ✅ OK |
+| 13 | Corregir el importe de un pago sin bajar de lo aplicado | Permitido | ✅ OK |
+| 14 | Bajar el importe de un cargo por debajo de lo ya pagado | Error 50003 | ✅ OK |
+| 15 | Corregir el importe de un cargo sin bajar de lo pagado | Permitido | ✅ OK |
+| 16 | Pasar un pago ya aplicado a otro paciente | Error 50001 | ✅ OK |
+| 17 | Pasar un cargo ya pagado a otro paciente | Error 50001 | ✅ OK |
+| 18 | Corregir el paciente de un pago que todavía no se aplicó | Permitido | ✅ OK |
 
-Los huecos 10 a 13 tienen la misma causa: `TR_PagoCargo_ValidarAplicacion` solo se dispara cuando cambia `PagoCargo`. Si el cambio se hace en `Cargo` o en `Pago`, nadie vuelve a controlar las mismas reglas.
+Las pruebas 10 a 18 eran huecos antes de la migración 03: `TR_PagoCargo_ValidarAplicacion` solo se dispara cuando cambia `PagoCargo`, así que los cambios hechos después en `Cargo` o en `Pago` no se controlaban. Ahora `TR_Cargo_ProtegerPagosAplicados` y `TR_Pago_ProtegerAplicaciones` aplican las mismas reglas desde el otro lado.
 
 ## Conclusión
 
-- Los 6 triggers **funcionan** tal como están escritos.
+- Los 8 triggers **funcionan** tal como están escritos.
 - ~~Disponibilidad: bloquear o avisar~~ → resuelto en la migración 02 (avisar y marcar).
-- Los huecos que quedan se agrupan en tres temas:
+- ~~Pagos: faltan controles en `Cargo` y `Pago`~~ → resuelto en la migración 03.
+- Los huecos que quedan se agrupan en dos temas:
   1. **Roles:** nada verifica que quien atiende o confirma sea una odontóloga.
   2. **Coherencia del turno:** se puede confirmar la atención de un paciente ausente, y la duración de 30 minutos por defecto no existe.
-  3. **Pagos:** faltan controles en `Cargo` y `Pago` equivalentes a los de `PagoCargo`.

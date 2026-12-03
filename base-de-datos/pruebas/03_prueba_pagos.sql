@@ -1,7 +1,8 @@
 /*
   Pruebas de cargos y pagos
   -------------------------
-  Trigger: TR_PagoCargo_ValidarAplicacion
+  Triggers: TR_PagoCargo_ValidarAplicacion, TR_Cargo_ProtegerPagosAplicados,
+            TR_Pago_ProtegerAplicaciones
   Restricciones CHECK y UNIQUE de Cargo, Pago y PagoCargo
 
   Cada prueba corre dentro de una transacción que se deshace (ROLLBACK).
@@ -236,11 +237,12 @@ BEGIN CATCH
 END CATCH;
 
 ------------------------------------------------------------------
--- Huecos: cambios que el trigger de PagoCargo no ve, porque
--- ocurren en Cargo o en Pago y no en PagoCargo.
+-- Cambios en Cargo y Pago después de aplicar pagos
+-- (TR_Cargo_ProtegerPagosAplicados y TR_Pago_ProtegerAplicaciones,
+--  migración 03)
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Anular un cargo que ya tiene pagos aplicados';
-SET @Esperado = N'Rechazo';
+SET @Prueba = N'Anular un cargo que ya tiene pagos aplicados';
+SET @Esperado = N'Error 50010';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo', 10000);
@@ -256,12 +258,41 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()), 'OK');
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
 END CATCH;
 
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Bajar el importe de un pago por debajo de lo ya aplicado';
-SET @Esperado = N'Rechazo';
+SET @Prueba = N'Desaplicar el pago y después anular el cargo (la plata queda libre)';
+SET @Esperado = N'Permitido';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo', 10000);
+    SET @IdCargo = SCOPE_IDENTITY();
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo correcto', 10000);
+    SET @IdCargo2 = SCOPE_IDENTITY();
+    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (1, 1, 10000, 'Efectivo');
+    SET @IdPago = SCOPE_IDENTITY();
+    INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo, 10000);
+
+    DELETE FROM PagoCargo WHERE IdPago = @IdPago AND IdCargo = @IdCargo;
+    UPDATE Cargo SET Estado = 'Anulado' WHERE IdCargo = @IdCargo;
+
+    -- El mismo pago se aplica al cargo correcto.
+    INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo2, 10000);
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Bajar el importe de un pago por debajo de lo ya aplicado';
+SET @Esperado = N'Error 50002';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo', 10000);
@@ -277,12 +308,36 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()), 'OK');
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
 END CATCH;
 
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Bajar el importe de un cargo por debajo de lo ya pagado';
-SET @Esperado = N'Rechazo';
+SET @Prueba = N'Corregir el importe de un pago sin bajar de lo aplicado';
+SET @Esperado = N'Permitido';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo', 10000);
+    SET @IdCargo = SCOPE_IDENTITY();
+    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (1, 1, 10000, 'Efectivo');
+    SET @IdPago = SCOPE_IDENTITY();
+    INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo, 6000);
+
+    UPDATE Pago SET Importe = 6000 WHERE IdPago = @IdPago;   -- justo lo aplicado
+    UPDATE Pago SET Importe = 12000 WHERE IdPago = @IdPago;  -- subir siempre se puede
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Bajar el importe de un cargo por debajo de lo ya pagado';
+SET @Esperado = N'Error 50003';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo', 10000);
@@ -298,12 +353,35 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()), 'OK');
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
 END CATCH;
 
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Pasar un pago ya aplicado a otro paciente';
-SET @Esperado = N'Rechazo';
+SET @Prueba = N'Corregir el importe de un cargo sin bajar de lo pagado';
+SET @Esperado = N'Permitido';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo', 10000);
+    SET @IdCargo = SCOPE_IDENTITY();
+    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (1, 1, 4000, 'Efectivo');
+    SET @IdPago = SCOPE_IDENTITY();
+    INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo, 4000);
+
+    UPDATE Cargo SET Importe = 8000 WHERE IdCargo = @IdCargo;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Pasar un pago ya aplicado a otro paciente';
+SET @Esperado = N'Error 50001';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-0002');
@@ -322,7 +400,55 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()), 'OK');
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Pasar un cargo ya pagado a otro paciente';
+SET @Esperado = N'Error 50001';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-0002');
+    SET @IdPaciente2 = SCOPE_IDENTITY();
+
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Cargo', 10000);
+    SET @IdCargo = SCOPE_IDENTITY();
+    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (1, 1, 10000, 'Efectivo');
+    SET @IdPago = SCOPE_IDENTITY();
+    INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo, 10000);
+
+    UPDATE Cargo SET IdPaciente = @IdPaciente2 WHERE IdCargo = @IdCargo;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Corregir el paciente de un pago que todavía no se aplicó';
+SET @Esperado = N'Permitido';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-0002');
+    SET @IdPaciente2 = SCOPE_IDENTITY();
+
+    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (1, 1, 10000, 'Efectivo');
+    SET @IdPago = SCOPE_IDENTITY();
+
+    UPDATE Pago SET IdPaciente = @IdPaciente2 WHERE IdPago = @IdPago;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
 END CATCH;
 
 ------------------------------------------------------------------

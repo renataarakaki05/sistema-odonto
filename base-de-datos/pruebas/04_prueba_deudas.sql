@@ -27,6 +27,9 @@ DECLARE @Prueba NVARCHAR(200), @Esperado NVARCHAR(100);
 DECLARE @IdPac INT, @IdCargo INT, @IdCargo2 INT, @IdPago INT;
 DECLARE @Hoy DATETIME2 = CAST(CAST(SYSDATETIME() AS DATE) AS DATETIME2);
 
+-- Usuario que opera (lo exige la auditoría de cobros, migración 09)
+EXEC sp_set_session_context 'IdUsuario', 1;
+
 ------------------------------------------------------------------
 SET @Prueba = N'Cargo sin pagos: el saldo es el importe completo';
 SET @Esperado = N'Permitido';
@@ -262,4 +265,6 @@ BEGIN CATCH
 END CATCH;
 
 ------------------------------------------------------------------
+EXEC sp_set_session_context 'IdUsuario', NULL;
+
 SELECT Nro, Resultado, Prueba, Esperado, Obtenido FROM @R ORDER BY Nro;

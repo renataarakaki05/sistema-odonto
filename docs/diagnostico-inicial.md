@@ -78,7 +78,8 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 | Consulta con odontóloga responsable y turno | ❌ → ✅ | `Consulta` no tenía `IdOdontologa` ni `IdTurno`. Agregados en la migración 06 (odontóloga obligatoria, turno opcional y como mucho una consulta por turno) |
 | Alerta de deudas con más de 3 días | ❌ → ✅ | Construido en la migración 05: vistas `vw_SaldoCargo`, `vw_DeudaPaciente` y `vw_AlertaDeuda` |
 | Tarifas y condiciones por obra social (token OSDE, copago Swiss Medical) | ❌ | `ObraSocial` es texto libre; `Tarifa` no se vincula a coberturas |
-| Auditoría de acciones | ❌ | La tabla existe, pero nada la llena |
+| Auditoría de acciones | ❌ → ✅ | La tabla existía pero nada la llenaba. El consultorio la pidió para cobros y turnos: los turnos ya tenían `HistorialTurno`, y la migración 09 audita cargos, pagos y aplicaciones de pago |
+| Historia clínica general del paciente | ❌ → ✅ | No existía. Migración 09: `AntecedentePaciente` (alergias, enfermedades, medicación, observaciones; las importantes se marcan como alerta) |
 
 ## 3. Inconsistencias a decidir antes de modificar
 

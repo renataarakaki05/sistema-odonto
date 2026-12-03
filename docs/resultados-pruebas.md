@@ -5,7 +5,7 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** las 107 pruebas dan **OK**.
+**Resumen:** las 123 pruebas dan **OK**.
 
 Desde la migración 08, las pruebas no usan ningún paciente real: cada script crea su propio paciente de prueba (`PRUEBA-SUITE`) al empezar y lo borra al terminar. Antes usaban el paciente 1, que en una base con datos reales es una persona de verdad (y con deuda vencida ya no podría recibir turnos). Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
@@ -19,6 +19,7 @@ Desde la migración 08, las pruebas no usan ningún paciente real: cada script c
 | 2/12/2026 | Migración 06 (consultas, mismo paciente, cuestionarios): 18 pruebas nuevas. 85 OK |
 | 2/12/2026 | Migración 07 (rol de la aplicación con permisos mínimos): 14 pruebas nuevas. 99 OK |
 | 2/12/2026 | Migración 08 (respuestas del consultorio: sobreturnos, deuda vencida, confirmación): 8 pruebas nuevas y la 16 de turnos pasa a "Permitido". 107 OK |
+| 2/12/2026 | Migración 09 (auditoría de cobros, antecedentes, estudios, facturas, cuestionario v1): 16 pruebas nuevas. 123 OK |
 
 ## Cómo correrlas
 
@@ -178,6 +179,29 @@ Migración 07. Cada prueba actúa como un usuario de `rol_aplicacion` (`EXECUTE 
 | 12 | Vaciar una tabla (`TRUNCATE`) | Error 1088 | ✅ OK |
 | 13 | Borrar una tabla | Error 3701 | ✅ OK |
 | 14 | Crear una tabla | Error 262 | ✅ OK |
+
+## Auditoría de cobros, ficha, estudios, facturas y cuestionario ([07_prueba_auditoria_y_ficha.sql](../base-de-datos/pruebas/07_prueba_auditoria_y_ficha.sql))
+
+Migración 09. Desde esta migración, registrar o cambiar un cargo o un pago exige identificar al usuario (`sp_set_session_context`), igual que los turnos: la auditoría guarda quién lo hizo.
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Registrar un cargo deja el alta en la auditoría, con usuario e importe | Permitido | ✅ OK |
+| 2 | Anular un cargo queda como "Anulacion", con el estado anterior y el nuevo | Permitido | ✅ OK |
+| 3 | Corregir el importe de un pago guarda el importe anterior | Permitido | ✅ OK |
+| 4 | Aplicar y desaplicar un pago deja el alta y la baja de la aplicación | Permitido | ✅ OK |
+| 5 | Registrar un cobro sin identificar al usuario | Error 50007 | ✅ OK |
+| 6 | Cargar la factura de una transferencia la saca de "sin factura" | Permitido | ✅ OK |
+| 7 | Dos pagos con el mismo número de factura | Error 2601 (índice único) | ✅ OK |
+| 8 | Cargar el PDF de una factura sin su número | Error 547 (CHECK) | ✅ OK |
+| 9 | Registrar una alergia como alerta y después darla de baja | Permitido | ✅ OK |
+| 10 | Dar de baja un antecedente sin decir quién | Error 547 (CHECK) | ✅ OK |
+| 11 | Antecedente de un tipo que no existe | Error 547 (CHECK) | ✅ OK |
+| 12 | Cargar una panorámica con su fecha; sin tipo queda como "Otro" | Permitido | ✅ OK |
+| 13 | Estudio de un tipo que no existe | Error 547 (CHECK) | ✅ OK |
+| 14 | La versión 1 del cuestionario está vigente con sus 9 preguntas y la declaración | Permitido | ✅ OK |
+| 15 | Completar el cuestionario con respuestas que no son JSON | Error 547 (CHECK) | ✅ OK |
+| 16 | Completar la versión 1 del cuestionario con su formato de respuestas | Permitido | ✅ OK |
 
 ## Conclusión
 

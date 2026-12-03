@@ -59,15 +59,33 @@ $po.IncludeHeaders = $false
 # Vistas. Las que usa algún trigger ya las incluyó el Scripter (por dependencias,
 # antes de la tabla del trigger); acá van solo las que faltan, en orden de
 # dependencia: saldo -> deuda -> alerta.
+$vistas = @('vw_SaldoCargo', 'vw_DeudaPaciente', 'vw_AlertaDeuda', 'vw_TransferenciaSinFactura', 'vw_OdontogramaActual') |
+    Where-Object { $db.Views[$_] }
 $texto = $out -join "`n"
 function Test-Incluida([string]$nombre) { $texto -match "CREATE\s+VIEW\s+(\[dbo\]\.)?\[?$nombre\]?\s" }
-foreach ($n in 'vw_SaldoCargo', 'vw_DeudaPaciente', 'vw_AlertaDeuda') {
+foreach ($n in $vistas) {
     if (-not (Test-Incluida $n)) { Add-Script $db.Views[$n].Script($po) }
 }
-$otras = $db.Views | Where-Object { -not $_.IsSystemObject -and $_.Name -notin 'vw_SaldoCargo', 'vw_DeudaPaciente', 'vw_AlertaDeuda' -and -not (Test-Incluida $_.Name) }
+$otras = $db.Views | Where-Object { -not $_.IsSystemObject -and $_.Name -notin $vistas -and -not (Test-Incluida $_.Name) }
 if ($otras) { throw "Hay vistas nuevas ($($otras.Name -join ', ')): agregarlas al orden de este script." }
 
 foreach ($p in ($db.StoredProcedures | Where-Object { -not $_.IsSystemObject })) { Add-Script $p.Script($po) }
+
+# Datos de referencia: filas que el sistema necesita para funcionar y que no son
+# datos de pacientes (por ejemplo, las versiones del cuestionario médico).
+# Nunca agregar acá tablas con datos personales: este archivo va a un repositorio público.
+$tablasReferencia = @('VersionFormularioMedico', 'PiezaDental') | Where-Object { $db.Tables[$_] }
+$sd = New-Object Microsoft.SqlServer.Management.Smo.Scripter $srv
+$sd.Options.ScriptSchema = $false; $sd.Options.ScriptData = $true; $sd.Options.IncludeHeaders = $false
+foreach ($n in $tablasReferencia) {
+    $tabla = [Microsoft.SqlServer.Management.Smo.SqlSmoObject[]]@($db.Tables[$n])
+    $filas = @($sd.EnumScript($tabla))
+    if ($filas.Count -gt 0) {
+        $out.Add("-- Datos de referencia: $n")
+        foreach ($l in $filas) { $out.Add($l.TrimEnd()) }
+        $out.Add('GO'); $out.Add('')
+    }
+}
 
 # Roles propios y sus permisos.
 $sqlPermisos = @"

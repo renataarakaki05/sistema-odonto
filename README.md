@@ -28,7 +28,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 base-de-datos/
   01_esquema_actual.sql   Esquema completo y vigente: 19 tablas, restricciones y triggers
   02_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
-  pruebas/                107 pruebas: turnos, disponibilidad, pagos, deudas, consultas y permisos (no dejan datos)
+  pruebas/                123 pruebas: turnos, disponibilidad, pagos, deudas, consultas, permisos y auditoría (no dejan datos)
   mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes
@@ -60,7 +60,7 @@ SELECT * FROM vw_DeudaPaciente;   -- quién debe y cuánto
 SELECT * FROM vw_AlertaDeuda;     -- deudas con más de 3 días
 ```
 
-Para insertar o modificar turnos, o cambiar la disponibilidad cuando afecta turnos, hay que identificar antes al usuario, porque el historial lo registra:
+Para insertar o modificar turnos, cargos o pagos, o cambiar la disponibilidad cuando afecta turnos, hay que identificar antes al usuario, porque el historial y la auditoría lo registran:
 
 ```sql
 EXEC sp_set_session_context 'IdUsuario', 1;

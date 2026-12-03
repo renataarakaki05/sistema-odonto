@@ -49,9 +49,16 @@ export function FichaPaciente() {
         <h2>
           {d.apellido}, {d.nombre}
         </h2>
-        <Link className="boton" to={`/pacientes/${p.id}/editar`}>
-          Editar datos
-        </Link>
+        <div className="acciones">
+          {!p.deudaVencida && (
+            <Link className="boton" to={`/agenda/nuevo?paciente=${p.id}`}>
+              Dar turno
+            </Link>
+          )}
+          <Link className="boton" to={`/pacientes/${p.id}/editar`}>
+            Editar datos
+          </Link>
+        </div>
       </div>
 
       {alertas.length > 0 && (

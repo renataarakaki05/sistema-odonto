@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
 import { salir, usuarioActual, type Usuario } from './api/autenticacion'
 import { ErrorApi } from './api/cliente'
+import { FormularioTurno } from './agenda/FormularioTurno'
+import { Horarios } from './agenda/Horarios'
+import { VistaAgenda } from './agenda/VistaAgenda'
 import { PantallaIngreso } from './autenticacion/PantallaIngreso'
 import { FichaPaciente } from './pacientes/FichaPaciente'
 import { FormularioPaciente } from './pacientes/FormularioPaciente'
@@ -68,9 +71,7 @@ export function AplicacionConSesion({ usuario, alSalir }: { usuario: Usuario; al
         </div>
       </header>
       <nav className="menu" aria-label="Secciones">
-        <button type="button" disabled title="Próximamente">
-          Agenda
-        </button>
+        <NavLink to="/agenda">Agenda</NavLink>
         <NavLink to="/pacientes">Pacientes</NavLink>
         <button type="button" disabled title="Próximamente">
           Cobros y deudas
@@ -78,7 +79,10 @@ export function AplicacionConSesion({ usuario, alSalir }: { usuario: Usuario; al
       </nav>
       <main className="contenido">
         <Routes>
-          <Route path="/" element={<Navigate to="/pacientes" replace />} />
+          <Route path="/" element={<Navigate to="/agenda" replace />} />
+          <Route path="/agenda" element={<VistaAgenda />} />
+          <Route path="/agenda/nuevo" element={<FormularioTurno />} />
+          <Route path="/agenda/horarios" element={<Horarios />} />
           <Route path="/pacientes" element={<ListaPacientes />} />
           <Route path="/pacientes/nuevo" element={<FormularioPaciente />} />
           <Route path="/pacientes/:id" element={<FichaPaciente />} />

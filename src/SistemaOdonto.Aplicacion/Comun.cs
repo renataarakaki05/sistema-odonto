@@ -11,7 +11,10 @@ public sealed class Conflicto(string campo, string mensaje) : Exception(mensaje)
 /// <summary>La usuaria con sesión abierta (la provee la API a partir de la cookie).</summary>
 public interface IUsuarioActual
 {
-    int IdUsuario { get; }
+    /// <summary>Null si el pedido no tiene sesión (por ejemplo, el ingreso).</summary>
+    int? IdUsuarioSiHay { get; }
+
+    int IdUsuario => IdUsuarioSiHay ?? throw new InvalidOperationException("No hay una usuaria con sesión abierta.");
 }
 
 /// <summary>

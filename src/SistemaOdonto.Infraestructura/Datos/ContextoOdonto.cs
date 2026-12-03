@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SistemaOdonto.Dominio.Agenda;
 using SistemaOdonto.Dominio.Pacientes;
 using SistemaOdonto.Dominio.Usuarios;
 
@@ -26,6 +27,8 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
 {
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Paciente> Pacientes => Set<Paciente>();
+    public DbSet<Turno> Turnos => Set<Turno>();
+    public DbSet<Disponibilidad> Disponibilidades => Set<Disponibilidad>();
     public DbSet<VistaDeuda> Deudas => Set<VistaDeuda>();
     public DbSet<VistaAlertaDeuda> AlertasDeuda => Set<VistaAlertaDeuda>();
 
@@ -72,6 +75,36 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
             e.Property(a => a.Tipo).HasMaxLength(20).IsUnicode(false);
             e.Property(a => a.Descripcion).HasMaxLength(500);
             e.Ignore(a => a.Vigente);
+        });
+
+        modelo.Entity<Turno>(e =>
+        {
+            e.ToTable("Turno", t =>
+            {
+                t.HasTrigger("TR_Turno_ValidarRoles");
+                t.HasTrigger("TR_Turno_EvitarSuperposicion");
+                t.HasTrigger("TR_Turno_ValidarDisponibilidad");
+                t.HasTrigger("TR_Turno_ValidarDeuda");
+                t.HasTrigger("TR_Turno_RegistrarHistorial");
+                t.HasTrigger("TR_Turno_NotificarConflicto");
+            });
+            e.HasKey(t => t.IdTurno);
+            e.Property(t => t.EstadoTurno).HasMaxLength(20).IsUnicode(false);
+            e.Property(t => t.EstadoAsistencia).HasMaxLength(20).IsUnicode(false);
+            e.Property(t => t.Observaciones).HasMaxLength(500);
+            e.Property(t => t.MotivoCancelacion).HasMaxLength(500);
+            e.Ignore(t => t.EstaReservado);
+        });
+
+        modelo.Entity<Disponibilidad>(e =>
+        {
+            e.ToTable("Disponibilidad", t =>
+            {
+                t.HasTrigger("TR_Disponibilidad_ValidarOdontologa");
+                t.HasTrigger("TR_Disponibilidad_DetectarConflictos");
+            });
+            e.HasKey(d => d.IdDisponibilidad);
+            e.Property(d => d.Estado).HasMaxLength(20).IsUnicode(false);
         });
 
         modelo.Entity<VistaDeuda>(e =>

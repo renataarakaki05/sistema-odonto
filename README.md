@@ -14,6 +14,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 - **Cobros:** cargos y pagos independientes, pagos parciales aplicados a uno o varios cargos, saldos y alertas de deuda.
 - **Obras sociales:** tarifas y condiciones según la cobertura (OSDE, Swiss Medical, Galeno, Medifé).
 - **Usuarios:** permisos por rol (odontóloga / recepcionista) y auditoría.
+- **Agenda (hecho):** semana con horarios libres, horarios de atención y bloqueos, turnos y sobreturnos, reprogramar, cancelar con motivo, llegada y confirmación de la atención.
 - **Pacientes (hecho):** búsqueda sin acentos, alta y edición con validaciones, antecedentes con alertas destacadas y deuda visible en la ficha.
 - **Ingreso seguro (hecho):** contraseña + código de una app de autenticación, bloqueo por intentos fallidos, sesión en cookie protegida.
 

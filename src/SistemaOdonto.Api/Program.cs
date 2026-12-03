@@ -1,3 +1,4 @@
+using SistemaOdonto.Api.Agenda;
 using SistemaOdonto.Api.Autenticacion;
 using SistemaOdonto.Api.Comun;
 using SistemaOdonto.Api.Pacientes;
@@ -36,6 +37,7 @@ app.UseRateLimiter();
 app.MapGet("/api/salud", () => Results.Ok(new { estado = "ok" })).AllowAnonymous();
 app.MapearAutenticacion();
 app.MapearPacientes();
+app.MapearAgenda();
 
 await app.RunAsync();
 return 0;

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Diagnostics;
+using SistemaOdonto.Api.Autenticacion;
 using SistemaOdonto.Aplicacion;
 using SistemaOdonto.Dominio;
 
@@ -33,8 +34,11 @@ public sealed class ManejadorErrores(IProblemDetailsService problemas) : IExcept
 /// <summary>La usuaria de la cookie de sesión.</summary>
 public sealed class UsuarioActualHttp(IHttpContextAccessor accesor) : IUsuarioActual
 {
-    public int IdUsuario =>
-        int.TryParse(accesor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+    // Solo cuenta la sesión completa: la cookie del paso dos (contraseña sin código) no identifica a nadie.
+    public int? IdUsuarioSiHay =>
+        accesor.HttpContext?.User is { Identity.IsAuthenticated: true } usuario &&
+        usuario.Identity.AuthenticationType == EsquemasAutenticacion.Sesion &&
+        int.TryParse(usuario.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
             ? id
-            : throw new InvalidOperationException("No hay una usuaria con sesión abierta.");
+            : null;
 }

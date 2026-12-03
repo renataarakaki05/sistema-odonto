@@ -95,9 +95,22 @@ Ambas usuarias pueden ver, cargar y editar pacientes.
 - **Deuda:** la ficha y la lista muestran lo que debe el paciente; si está vencida (más de 3 días), avisa que no se le pueden dar turnos nuevos.
 - Los pacientes no se borran (tienen historia clínica, turnos y cobros).
 
+## Agenda
+
+Ambas usuarias dan, mueven y cancelan turnos y registran la llegada.
+
+- **Horarios de atención** (Agenda → Horarios de atención): un turno solo se puede dar si entra completo en un horario "Atiende". Para los martes y jueves de 6 a 14 se carga cada día una vez con "Repetir 6 meses". Un bloqueo ("No atiende") pisa lo que haya: vacaciones, un trámite. Dos horarios "Atiende" superpuestos se rechazan.
+- **Quitar un horario o cargar un bloqueo** sobre turnos ya dados no los borra: la base los marca "Fuera de horario", la agenda lo avisa arriba y queda una notificación para recepción. Se resuelve reprogramando o cancelando.
+- **Turnos:** 30 minutos por defecto; el cementado de brackets, 1 hora. Dos turnos no se pisan, salvo que uno se marque como **sobreturno**. A un paciente con deuda vencida no se le dan turnos. No se dan turnos en días pasados (el mismo día sí, para anotar a quien llegó sin turno).
+- **Horarios libres:** la semana muestra los huecos de 30 minutos que quedan; al tocar uno se abre el turno con fecha y hora cargadas.
+- **Cancelar** pide el motivo. Los cancelados se ven con "Ver cancelados".
+- **Asistencia:** el día del turno, "Llegó" o "Llegó tarde" guardan la hora y quién la registró; "Faltó" aparece una vez pasada la hora. Con la llegada registrada se confirma la atención. Mientras no esté confirmada, "Deshacer" corrige un error. Después de registrar la asistencia el turno ya no se mueve ni se cancela.
+- **Historial:** cada alta, cambio de horario, cancelación o cambio de asistencia queda en `HistorialTurno` con la usuaria que lo hizo. La API le dice a SQL Server quién es en cada conexión (`SESSION_CONTEXT('IdUsuario')`, de solo lectura); sin eso, la base rechaza el cambio.
+- Las reglas que cruzan turnos (superposición, horario, deuda) las controla la base al guardar, así dos personas no pueden dar el mismo horario a la vez.
+
 ## Pendiente antes de publicar en Azure
 
-- **Hora:** Azure SQL Database trabaja siempre en UTC. Las vistas y valores por defecto de la base que usan `SYSDATETIME()`/`GETDATE()` (por ejemplo, los días de deuda) darían 3 horas de diferencia. La aplicación ya manda la hora argentina en lo nuevo; falta revisar la base.
+- **Hora:** Azure SQL Database trabaja siempre en UTC. Las vistas y valores por defecto de la base que usan `SYSDATETIME()`/`GETDATE()` (por ejemplo, los días de deuda, o qué turnos son "futuros" al quitar un horario) darían 3 horas de diferencia. La aplicación ya manda la hora argentina en lo nuevo; falta revisar la base.
 - **Claves de Data Protection** en un lugar persistente (ver arriba).
 - **Rutas del frontend:** al recargar `/pacientes/7`, el servidor tiene que devolver `index.html` (`MapFallbackToFile`).
 - **IP real detrás del proxy** de App Service (`ForwardedHeaders`) para que el límite de intentos por IP funcione.

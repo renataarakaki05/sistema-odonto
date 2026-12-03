@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ErrorApi } from '../api/cliente'
 import { actualizarPaciente, crearPaciente, obtenerCatalogos, obtenerPaciente, type DatosPaciente } from '../api/pacientes'
+import { Campo } from '../comun/Campo'
 import { useDatos } from '../comun/useDatos'
 
 const vacio: DatosPaciente = {
@@ -143,15 +144,5 @@ function Formulario({ idPaciente, inicial, obrasSociales }: { idPaciente: number
         </div>
       </form>
     </section>
-  )
-}
-
-function Campo({ etiqueta, error, children }: { etiqueta: string; error?: string; children: ReactNode }) {
-  return (
-    <label>
-      {etiqueta}
-      {children}
-      {error && <span className="error campo-error">{error}</span>}
-    </label>
   )
 }

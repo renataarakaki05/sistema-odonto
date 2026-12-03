@@ -14,7 +14,10 @@ public static class DependencyInjection
     {
         var cadena = configuracion.GetConnectionString("SistemaOdontologico")
             ?? throw new InvalidOperationException("Falta la cadena de conexión ConnectionStrings:SistemaOdontologico.");
-        servicios.AddDbContext<ContextoOdonto>(o => o.UseSqlServer(cadena));
+        // Las opciones se arman por pedido, así cada contexto lleva la usuaria de ese pedido.
+        servicios.AddDbContext<ContextoOdonto>((proveedor, o) => o
+            .UseSqlServer(cadena)
+            .AddInterceptors(new UsuarioEnLaSesionSql(proveedor.GetService<Aplicacion.IUsuarioActual>())));
 
         // Las claves de Data Protection cifran las cookies de sesión y las claves TOTP guardadas.
         // Si se pierden, nadie puede entrar hasta restablecer la app de autenticación.
@@ -27,6 +30,7 @@ public static class DependencyInjection
 
         servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
         servicios.AddScoped<Aplicacion.Pacientes.IRepositorioPacientes, Pacientes.RepositorioPacientes>();
+        servicios.AddScoped<Aplicacion.Agenda.IRepositorioAgenda, Agenda.RepositorioAgenda>();
         servicios.AddSingleton<IHasheadorContrasenas, HasheadorContrasenas>();
         servicios.AddSingleton<IProtectorSecretos, ProtectorSecretos>();
         return servicios;

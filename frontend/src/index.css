@@ -426,6 +426,167 @@ button:disabled {
   flex: 1 1 220px;
 }
 
+.formulario textarea,
+.formulario--linea input,
+.formulario--linea select {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.ok {
+  color: var(--ok);
+}
+
+/* ---------- Agenda ---------- */
+
+.seccion--ancha {
+  max-width: 1400px;
+}
+
+.semana {
+  padding: 8px 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.casilla {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.dia {
+  padding: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.dia h3 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.dia > p {
+  margin: 2px 0 10px;
+}
+
+.turnos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.turno {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--acento);
+  border-radius: 6px;
+}
+
+.turno--cancelado {
+  border-left-color: var(--borde);
+  opacity: 0.7;
+}
+
+.turno--cancelado .turno__paciente {
+  text-decoration: line-through;
+}
+
+.turno--conflicto {
+  border-left-color: var(--error);
+  background: #fff5f5;
+}
+
+.turno__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+
+.turno__hora {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.turno__paciente {
+  color: var(--texto);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.turno__nota {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.hueco a {
+  display: block;
+  padding: 4px 10px;
+  border: 1px dashed var(--borde);
+  border-radius: 6px;
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.hueco a:hover {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.etiqueta--ok {
+  background: #dafbe1;
+  color: var(--ok);
+}
+
+.etiqueta--neutra {
+  background: #eaeef2;
+  color: var(--texto-suave);
+}
+
+.etiqueta--hoy {
+  background: var(--acento);
+  color: #fff;
+}
+
+.elegido {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.opciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.opciones button {
+  width: 100%;
+  text-align: left;
+}
+
 .formulario .casilla {
   display: flex;
   gap: 6px;

@@ -7,7 +7,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 ## Funcionalidades previstas
 
 - **Pacientes:** datos personales y de contacto, obra social, fotos y documentación.
-- **Historia clínica:** cuestionarios médicos versionados (una actualización nunca pisa la anterior) e historial cronológico de consultas.
+- **Historia clínica:** cuestionarios médicos versionados (una actualización nunca pisa la anterior), antecedentes permanentes (alergias, medicación), odontograma (rojo = a realizar, azul = realizado) e historial cronológico de consultas.
 - **Turnos:** agenda por disponibilidad de la odontóloga, duración por defecto de 30 minutos, sin superposiciones e historial de cambios.
 - **Asistencia:** la llegada del paciente (Presente / Tardanza / Ausente) se registra aparte de la confirmación de la atención por parte de la odontóloga.
 - **Consultas:** procedimientos, observaciones, fotos y firma del paciente.
@@ -28,7 +28,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 base-de-datos/
   01_esquema_actual.sql   Esquema completo y vigente: 19 tablas, restricciones y triggers
   02_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
-  pruebas/                123 pruebas: turnos, disponibilidad, pagos, deudas, consultas, permisos y auditoría (no dejan datos)
+  pruebas/                139 pruebas: turnos, disponibilidad, pagos, deudas, consultas, permisos, auditoría y odontograma (no dejan datos)
   mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes

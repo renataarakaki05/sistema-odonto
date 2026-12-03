@@ -5,7 +5,7 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** las 123 pruebas dan **OK**.
+**Resumen:** las 139 pruebas dan **OK**.
 
 Desde la migración 08, las pruebas no usan ningún paciente real: cada script crea su propio paciente de prueba (`PRUEBA-SUITE`) al empezar y lo borra al terminar. Antes usaban el paciente 1, que en una base con datos reales es una persona de verdad (y con deuda vencida ya no podría recibir turnos). Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
@@ -20,6 +20,7 @@ Desde la migración 08, las pruebas no usan ningún paciente real: cada script c
 | 2/12/2026 | Migración 07 (rol de la aplicación con permisos mínimos): 14 pruebas nuevas. 99 OK |
 | 2/12/2026 | Migración 08 (respuestas del consultorio: sobreturnos, deuda vencida, confirmación): 8 pruebas nuevas y la 16 de turnos pasa a "Permitido". 107 OK |
 | 2/12/2026 | Migración 09 (auditoría de cobros, antecedentes, estudios, facturas, cuestionario v1): 16 pruebas nuevas. 123 OK |
+| 2/12/2026 | Migración 10 (odontograma y estudios recibidos por mail): 16 pruebas nuevas. 139 OK |
 
 ## Cómo correrlas
 
@@ -202,6 +203,29 @@ Migración 09. Desde esta migración, registrar o cambiar un cargo o un pago exi
 | 14 | La versión 1 del cuestionario está vigente con sus 9 preguntas y la declaración | Permitido | ✅ OK |
 | 15 | Completar el cuestionario con respuestas que no son JSON | Error 547 (CHECK) | ✅ OK |
 | 16 | Completar la versión 1 del cuestionario con su formato de respuestas | Permitido | ✅ OK |
+
+## Odontograma ([08_prueba_odontograma.sql](../base-de-datos/pruebas/08_prueba_odontograma.sql))
+
+Migración 10. Numeración internacional (FDI), 5 caras por pieza, rojo = a realizar y azul = realizado, un único odontograma por paciente que se actualiza, y la limpieza para toda la boca (decisiones de la odontóloga).
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| 1 | El catálogo tiene 52 piezas: 32 permanentes y 20 temporales | Permitido | ✅ OK |
+| 2 | Caries en la cara oclusal de la 16: a realizar (rojo) y después realizada (azul) | Permitido | ✅ OK |
+| 3 | Marcar como realizado sin decir cuándo ni quién | Error 547 (CHECK) | ✅ OK |
+| 4 | Marcar una pieza que no existe (19) | Error 547 (FK) | ✅ OK |
+| 5 | Extracción marcada en una sola cara | Error 547 (CHECK) | ✅ OK |
+| 6 | Limpieza para toda la boca (sin pieza) | Permitido | ✅ OK |
+| 7 | Limpieza en una pieza | Error 547 (CHECK) | ✅ OK |
+| 8 | Caries sin indicar la pieza | Error 547 (CHECK) | ✅ OK |
+| 9 | Referencia "Otro" sin decir qué es | Error 547 (CHECK) | ✅ OK |
+| 10 | Dos caries pendientes iguales en la misma cara | Error 2601 (índice único) | ✅ OK |
+| 11 | Una caries nueva en una cara que ya tuvo una caries realizada | Permitido | ✅ OK |
+| 12 | Dar de baja una marca cargada por error: sale del odontograma pero queda guardada | Permitido | ✅ OK |
+| 13 | Marca asociada a la consulta de otro paciente | Error 547 (FK) | ✅ OK |
+| 14 | Datos generales: un único odontograma por paciente | Error 2627 (clave primaria) | ✅ OK |
+| 15 | La odontóloga carga una telerradiografía que le mandaron por mail | Permitido | ✅ OK |
+| 16 | Estudio con un origen que no existe | Error 547 (CHECK) | ✅ OK |
 
 ## Conclusión
 

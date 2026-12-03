@@ -1,4 +1,4 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 23:33.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 23:39.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
 -- Incluye las migraciones 02 a 09.
 -- No ejecutar sobre la base existente: crea todo desde cero.
@@ -430,6 +430,75 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
+CREATE TABLE [dbo].[PiezaDental](
+	[NumeroPieza] [tinyint] NOT NULL,
+	[Denticion] [varchar](10) NOT NULL,
+	[Cuadrante] [tinyint] NOT NULL,
+ CONSTRAINT [PK_PiezaDental] PRIMARY KEY CLUSTERED 
+(
+	[NumeroPieza] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[OdontogramaMarca](
+	[IdMarca] [int] IDENTITY(1,1) NOT NULL,
+	[IdPaciente] [int] NOT NULL,
+	[NumeroPieza] [tinyint] NULL,
+	[Cara] [varchar](10) NULL,
+	[Tipo] [varchar](12) NOT NULL,
+	[Detalle] [nvarchar](300) NULL,
+	[Estado] [varchar](10) NOT NULL,
+	[IdConsulta] [int] NULL,
+	[FechaRegistro] [datetime2](7) NOT NULL,
+	[IdUsuario] [int] NOT NULL,
+	[FechaRealizado] [datetime2](7) NULL,
+	[IdUsuarioRealizado] [int] NULL,
+	[FechaBaja] [datetime2](7) NULL,
+	[IdUsuarioBaja] [int] NULL,
+ CONSTRAINT [PK_OdontogramaMarca] PRIMARY KEY CLUSTERED 
+(
+	[IdMarca] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[OdontogramaGeneral](
+	[IdPaciente] [int] NOT NULL,
+	[Ortodoncia] [nvarchar](300) NULL,
+	[Implantes] [nvarchar](300) NULL,
+	[Perno] [nvarchar](300) NULL,
+	[Corona] [nvarchar](300) NULL,
+	[Acrilico] [nvarchar](300) NULL,
+	[Flexible] [nvarchar](300) NULL,
+	[Cromo] [nvarchar](300) NULL,
+	[FechaActualizacion] [datetime2](7) NOT NULL,
+	[IdUsuarioActualizacion] [int] NOT NULL,
+ CONSTRAINT [PK_OdontogramaGeneral] PRIMARY KEY CLUSTERED 
+(
+	[IdPaciente] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
 CREATE TABLE [dbo].[Foto](
 	[IdFoto] [int] IDENTITY(1,1) NOT NULL,
 	[IdPaciente] [int] NOT NULL,
@@ -440,6 +509,7 @@ CREATE TABLE [dbo].[Foto](
 	[RutaRelativa] [varchar](500) NOT NULL,
 	[TipoEstudio] [varchar](30) NOT NULL,
 	[FechaEstudio] [date] NULL,
+	[Origen] [varchar](12) NOT NULL,
 PRIMARY KEY CLUSTERED 
 (
 	[IdFoto] ASC
@@ -644,6 +714,28 @@ WHERE ([IdConsulta] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 
+CREATE NONCLUSTERED INDEX [IX_Marca_Paciente] ON [dbo].[OdontogramaMarca]
+(
+	[IdPaciente] ASC
+)
+WHERE ([FechaBaja] IS NULL)
+WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+
+SET ANSI_PADDING ON
+GO
+
+CREATE UNIQUE NONCLUSTERED INDEX [UX_Marca_PendienteUnica] ON [dbo].[OdontogramaMarca]
+(
+	[IdPaciente] ASC,
+	[NumeroPieza] ASC,
+	[Cara] ASC,
+	[Tipo] ASC
+)
+WHERE ([FechaBaja] IS NULL AND [Estado]='ARealizar')
+WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+
 CREATE NONCLUSTERED INDEX [IX_Antecedente_Paciente] ON [dbo].[AntecedentePaciente]
 (
 	[IdPaciente] ASC
@@ -692,10 +784,22 @@ GO
 ALTER TABLE [dbo].[VersionFormularioMedico] ADD  DEFAULT (sysdatetime()) FOR [FechaCreacion]
 GO
 
+ALTER TABLE [dbo].[OdontogramaMarca] ADD  CONSTRAINT [DF_Marca_Estado]  DEFAULT ('ARealizar') FOR [Estado]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] ADD  CONSTRAINT [DF_Marca_FechaRegistro]  DEFAULT (sysdatetime()) FOR [FechaRegistro]
+GO
+
+ALTER TABLE [dbo].[OdontogramaGeneral] ADD  CONSTRAINT [DF_OdontogramaGeneral_Fecha]  DEFAULT (sysdatetime()) FOR [FechaActualizacion]
+GO
+
 ALTER TABLE [dbo].[Foto] ADD  DEFAULT (sysdatetime()) FOR [FechaCarga]
 GO
 
 ALTER TABLE [dbo].[Foto] ADD  CONSTRAINT [DF_Foto_TipoEstudio]  DEFAULT ('Otro') FOR [TipoEstudio]
+GO
+
+ALTER TABLE [dbo].[Foto] ADD  CONSTRAINT [DF_Foto_Origen]  DEFAULT ('Presencial') FOR [Origen]
 GO
 
 ALTER TABLE [dbo].[ContactoDeuda] ADD  DEFAULT (sysdatetime()) FOR [FechaHora]
@@ -811,6 +915,62 @@ REFERENCES [dbo].[Usuario] ([IdUsuario])
 GO
 
 ALTER TABLE [dbo].[Notificacion] CHECK CONSTRAINT [FK_Notificacion_Usuario]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [FK_Marca_ConsultaMismoPaciente] FOREIGN KEY([IdConsulta], [IdPaciente])
+REFERENCES [dbo].[Consulta] ([IdConsulta], [IdPaciente])
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [FK_Marca_ConsultaMismoPaciente]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [FK_Marca_Paciente] FOREIGN KEY([IdPaciente])
+REFERENCES [dbo].[Paciente] ([IdPaciente])
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [FK_Marca_Paciente]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [FK_Marca_Pieza] FOREIGN KEY([NumeroPieza])
+REFERENCES [dbo].[PiezaDental] ([NumeroPieza])
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [FK_Marca_Pieza]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [FK_Marca_Usuario] FOREIGN KEY([IdUsuario])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [FK_Marca_Usuario]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [FK_Marca_UsuarioBaja] FOREIGN KEY([IdUsuarioBaja])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [FK_Marca_UsuarioBaja]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [FK_Marca_UsuarioRealizado] FOREIGN KEY([IdUsuarioRealizado])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [FK_Marca_UsuarioRealizado]
+GO
+
+ALTER TABLE [dbo].[OdontogramaGeneral]  WITH CHECK ADD  CONSTRAINT [FK_OdontogramaGeneral_Paciente] FOREIGN KEY([IdPaciente])
+REFERENCES [dbo].[Paciente] ([IdPaciente])
+GO
+
+ALTER TABLE [dbo].[OdontogramaGeneral] CHECK CONSTRAINT [FK_OdontogramaGeneral_Paciente]
+GO
+
+ALTER TABLE [dbo].[OdontogramaGeneral]  WITH CHECK ADD  CONSTRAINT [FK_OdontogramaGeneral_Usuario] FOREIGN KEY([IdUsuarioActualizacion])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
+GO
+
+ALTER TABLE [dbo].[OdontogramaGeneral] CHECK CONSTRAINT [FK_OdontogramaGeneral_Usuario]
 GO
 
 ALTER TABLE [dbo].[Foto]  WITH CHECK ADD  CONSTRAINT [FK_Foto_Consulta] FOREIGN KEY([IdConsulta])
@@ -1084,6 +1244,72 @@ ALTER TABLE [dbo].[VersionFormularioMedico]  WITH CHECK ADD  CONSTRAINT [CK_Vers
 GO
 
 ALTER TABLE [dbo].[VersionFormularioMedico] CHECK CONSTRAINT [CK_VersionFormulario_DefinicionJson]
+GO
+
+ALTER TABLE [dbo].[PiezaDental]  WITH CHECK ADD  CONSTRAINT [CK_PiezaDental_Denticion] CHECK  (([Denticion]='Temporal' OR [Denticion]='Permanente'))
+GO
+
+ALTER TABLE [dbo].[PiezaDental] CHECK CONSTRAINT [CK_PiezaDental_Denticion]
+GO
+
+ALTER TABLE [dbo].[PiezaDental]  WITH CHECK ADD  CONSTRAINT [CK_PiezaDental_Numero] CHECK  (([NumeroPieza]/(10)=[Cuadrante] AND ([Cuadrante]>=(1) AND [Cuadrante]<=(4) AND ([NumeroPieza]%(10)>=(1) AND [NumeroPieza]%(10)<=(8)) AND [Denticion]='Permanente' OR [Cuadrante]>=(5) AND [Cuadrante]<=(8) AND ([NumeroPieza]%(10)>=(1) AND [NumeroPieza]%(10)<=(5)) AND [Denticion]='Temporal')))
+GO
+
+ALTER TABLE [dbo].[PiezaDental] CHECK CONSTRAINT [CK_PiezaDental_Numero]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_Baja] CHECK  (([FechaBaja] IS NULL AND [IdUsuarioBaja] IS NULL OR [FechaBaja] IS NOT NULL AND [IdUsuarioBaja] IS NOT NULL))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_Baja]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_Cara] CHECK  (([Cara]='Distal' OR [Cara]='Mesial' OR [Cara]='Lingual' OR [Cara]='Vestibular' OR [Cara]='Oclusal'))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_Cara]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_CaraSegunTipo] CHECK  (([Cara] IS NULL OR ([Tipo]='Otro' OR [Tipo]='Caries')))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_CaraSegunTipo]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_DetalleOtro] CHECK  (([Tipo]<>'Otro' OR nullif(ltrim(rtrim([Detalle])),N'') IS NOT NULL))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_DetalleOtro]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_Estado] CHECK  (([Estado]='Realizado' OR [Estado]='ARealizar'))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_Estado]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_Pieza] CHECK  (([Tipo]='Limpieza' AND [NumeroPieza] IS NULL AND [Cara] IS NULL OR [Tipo]<>'Limpieza' AND [NumeroPieza] IS NOT NULL))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_Pieza]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_Realizado] CHECK  (([Estado]='ARealizar' AND [FechaRealizado] IS NULL AND [IdUsuarioRealizado] IS NULL OR [Estado]='Realizado' AND [FechaRealizado] IS NOT NULL AND [IdUsuarioRealizado] IS NOT NULL))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_Realizado]
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca]  WITH CHECK ADD  CONSTRAINT [CK_Marca_Tipo] CHECK  (([Tipo]='Otro' OR [Tipo]='Endodoncia' OR [Tipo]='Limpieza' OR [Tipo]='Extraccion' OR [Tipo]='Caries'))
+GO
+
+ALTER TABLE [dbo].[OdontogramaMarca] CHECK CONSTRAINT [CK_Marca_Tipo]
+GO
+
+ALTER TABLE [dbo].[Foto]  WITH CHECK ADD  CONSTRAINT [CK_Foto_Origen] CHECK  (([Origen]='Mail' OR [Origen]='Presencial'))
+GO
+
+ALTER TABLE [dbo].[Foto] CHECK CONSTRAINT [CK_Foto_Origen]
 GO
 
 ALTER TABLE [dbo].[Foto]  WITH CHECK ADD  CONSTRAINT [CK_Foto_TipoEstudio] CHECK  (([TipoEstudio]='Otro' OR [TipoEstudio]='Espinograma' OR [TipoEstudio]='Resonancia' OR [TipoEstudio]='Laminografia' OR [TipoEstudio]='Cefalometrico' OR [TipoEstudio]='Telerradiografia' OR [TipoEstudio]='Panoramica' OR [TipoEstudio]='Radiografia' OR [TipoEstudio]='Extraoral' OR [TipoEstudio]='Intraoral'))
@@ -2175,6 +2401,35 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 
+------------------------------------------------------------------
+-- Odontograma actual, con el color de cada marca
+------------------------------------------------------------------
+CREATE VIEW vw_OdontogramaActual
+AS
+SELECT
+    m.IdMarca,
+    m.IdPaciente,
+    m.NumeroPieza,
+    pd.Denticion,
+    m.Cara,
+    m.Tipo,
+    m.Detalle,
+    m.Estado,
+    CASE m.Estado WHEN 'ARealizar' THEN 'Rojo' ELSE 'Azul' END AS Color,
+    m.FechaRegistro,
+    m.FechaRealizado
+FROM OdontogramaMarca m
+LEFT JOIN PiezaDental pd ON pd.NumeroPieza = m.NumeroPieza   -- la limpieza no tiene pieza
+WHERE m.FechaBaja IS NULL;
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
 CREATE   PROCEDURE usp_CrearTurno
     @IdPaciente      INT,
     @IdOdontologa    INT,
@@ -2241,6 +2496,61 @@ INSERT [dbo].[VersionFormularioMedico] ([IdVersionFormulario], [NumeroVersion], 
   "declaracion": "Declaro que he contestado todas las preguntas con honestidad, según mi conocimiento y sin mediar estudio alguno. Expreso mi consentimiento para que se realicen las prestaciones y/o tratamientos propuestos por los profesionales. En caso de no continuar los tratamientos indicados en su respectivo tiempo, queda implícita la desvinculación de tales profesionales de todo inconveniente o responsabilidad por las consecuencias de mi decisión."
 }')
 SET IDENTITY_INSERT [dbo].[VersionFormularioMedico] OFF
+GO
+
+-- Datos de referencia: PiezaDental
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (11, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (12, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (13, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (14, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (15, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (16, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (17, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (18, N'Permanente', 1)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (21, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (22, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (23, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (24, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (25, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (26, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (27, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (28, N'Permanente', 2)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (31, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (32, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (33, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (34, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (35, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (36, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (37, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (38, N'Permanente', 3)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (41, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (42, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (43, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (44, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (45, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (46, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (47, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (48, N'Permanente', 4)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (51, N'Temporal', 5)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (52, N'Temporal', 5)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (53, N'Temporal', 5)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (54, N'Temporal', 5)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (55, N'Temporal', 5)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (61, N'Temporal', 6)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (62, N'Temporal', 6)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (63, N'Temporal', 6)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (64, N'Temporal', 6)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (65, N'Temporal', 6)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (71, N'Temporal', 7)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (72, N'Temporal', 7)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (73, N'Temporal', 7)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (74, N'Temporal', 7)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (75, N'Temporal', 7)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (81, N'Temporal', 8)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (82, N'Temporal', 8)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (83, N'Temporal', 8)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (84, N'Temporal', 8)
+INSERT [dbo].[PiezaDental] ([NumeroPieza], [Denticion], [Cuadrante]) VALUES (85, N'Temporal', 8)
 GO
 
 -- Roles y permisos (ver 07_migracion_rol_aplicacion.sql)

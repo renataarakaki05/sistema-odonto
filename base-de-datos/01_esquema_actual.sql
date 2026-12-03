@@ -1,6 +1,6 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 21:09.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 21:17.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 (conflictos de disponibilidad), 03 (integridad de pagos) y 04 (roles y turnos).
+-- Incluye las migraciones 02 a 05 (disponibilidad, pagos, roles y turnos, vistas de deuda).
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;
@@ -1573,6 +1573,132 @@ END;
 GO
 
 ALTER TABLE [dbo].[Cargo] ENABLE TRIGGER [TR_Cargo_ProtegerPagosAplicados]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- Saldo de cada cargo activo
+------------------------------------------------------------------
+CREATE VIEW vw_SaldoCargo
+AS
+SELECT
+    c.IdCargo,
+    c.IdPaciente,
+    c.IdConsulta,
+    c.Descripcion,
+    c.FechaCargo,
+    c.Importe,
+    ISNULL(a.TotalPagado, 0)             AS TotalPagado,
+    c.Importe - ISNULL(a.TotalPagado, 0) AS Saldo,
+    DATEDIFF(DAY, CAST(c.FechaCargo AS DATE), CAST(SYSDATETIME() AS DATE)) AS DiasDesdeCargo
+FROM Cargo c
+LEFT JOIN (
+    SELECT IdCargo, SUM(ImporteAplicado) AS TotalPagado
+    FROM PagoCargo
+    GROUP BY IdCargo
+) a ON a.IdCargo = c.IdCargo
+WHERE c.Estado = 'Activo';
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- Deuda de cada paciente
+------------------------------------------------------------------
+CREATE VIEW vw_DeudaPaciente
+AS
+WITH Deuda AS (
+    SELECT
+        IdPaciente,
+        COUNT(*)            AS CargosImpagos,
+        SUM(Saldo)          AS DeudaTotal,
+        MIN(FechaCargo)     AS FechaCargoMasAntiguo,
+        MAX(DiasDesdeCargo) AS DiasDeudaMasAntigua
+    FROM vw_SaldoCargo
+    WHERE Saldo > 0
+    GROUP BY IdPaciente
+),
+SaldoAFavor AS (
+    -- Plata que el paciente pagó y todavía no se aplicó a ningún cargo.
+    SELECT
+        p.IdPaciente,
+        SUM(p.Importe - ISNULL(a.TotalAplicado, 0)) AS SaldoAFavor
+    FROM Pago p
+    LEFT JOIN (
+        SELECT IdPago, SUM(ImporteAplicado) AS TotalAplicado
+        FROM PagoCargo
+        GROUP BY IdPago
+    ) a ON a.IdPago = p.IdPago
+    GROUP BY p.IdPaciente
+),
+UltimoContacto AS (
+    SELECT IdPaciente, MAX(FechaHora) AS FechaUltimoContacto
+    FROM ContactoDeuda
+    GROUP BY IdPaciente
+)
+SELECT
+    d.IdPaciente,
+    pa.Apellido,
+    pa.Nombre,
+    pa.Telefono,
+    pa.Email,
+    d.CargosImpagos,
+    d.DeudaTotal,
+    ISNULL(f.SaldoAFavor, 0) AS SaldoAFavor,
+    d.FechaCargoMasAntiguo,
+    d.DiasDeudaMasAntigua,
+    u.FechaUltimoContacto
+FROM Deuda d
+INNER JOIN Paciente pa ON pa.IdPaciente = d.IdPaciente
+LEFT JOIN SaldoAFavor f ON f.IdPaciente = d.IdPaciente
+LEFT JOIN UltimoContacto u ON u.IdPaciente = d.IdPaciente;
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- Alerta: deudas con más de 3 días
+------------------------------------------------------------------
+CREATE VIEW vw_AlertaDeuda
+AS
+SELECT
+    d.IdPaciente,
+    d.Apellido,
+    d.Nombre,
+    d.Telefono,
+    d.Email,
+    d.CargosImpagos,
+    d.DeudaTotal,
+    d.SaldoAFavor,
+    d.FechaCargoMasAntiguo,
+    d.DiasDeudaMasAntigua,
+    d.FechaUltimoContacto,
+    -- Parte de la deuda que ya pasó los 3 días (puede haber cargos más nuevos).
+    (
+        SELECT SUM(s.Saldo)
+        FROM vw_SaldoCargo s
+        WHERE s.IdPaciente = d.IdPaciente
+          AND s.Saldo > 0
+          AND s.DiasDesdeCargo > 3
+    ) AS DeudaVencida
+FROM vw_DeudaPaciente d
+WHERE d.DiasDeudaMasAntigua > 3;
 GO
 
 SET ANSI_NULLS ON

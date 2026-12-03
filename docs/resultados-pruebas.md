@@ -5,7 +5,7 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** las 58 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
+**Resumen:** las 67 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
 | Fecha | Cambio |
 |---|---|
@@ -13,6 +13,7 @@ Cada prueba corre dentro de una transacción que se deshace al final, así que l
 | 2/12/2026 | Migración 02 (conflictos de disponibilidad): se resolvió el hueco de disponibilidad y se agregaron pruebas. 36 OK, 8 huecos |
 | 2/12/2026 | Migración 03 (integridad de pagos): se resolvieron los 4 huecos de pagos y se agregaron pruebas. 45 OK, 4 huecos |
 | 2/12/2026 | Migración 04 (roles y turnos): se resolvieron los últimos 4 huecos y se agregaron pruebas. 58 OK, 0 huecos |
+| 2/12/2026 | Migración 05 (vistas de saldos y alertas de deuda): 9 pruebas nuevas. 67 OK |
 
 ## Cómo correrlas
 
@@ -101,10 +102,27 @@ Desde la migración 02, un cambio de disponibilidad que deja turnos afuera **se 
 
 Las pruebas 10 a 18 eran huecos antes de la migración 03: `TR_PagoCargo_ValidarAplicacion` solo se dispara cuando cambia `PagoCargo`, así que los cambios hechos después en `Cargo` o en `Pago` no se controlaban. Ahora `TR_Cargo_ProtegerPagosAplicados` y `TR_Pago_ProtegerAplicaciones` aplican las mismas reglas desde el otro lado.
 
+## Saldos y alertas de deuda ([04_prueba_deudas.sql](../base-de-datos/pruebas/04_prueba_deudas.sql))
+
+Vistas `vw_SaldoCargo`, `vw_DeudaPaciente` y `vw_AlertaDeuda` (migración 05). Cada prueba crea su propio paciente y calcula las fechas desde hoy, así el resultado no depende del día en que se corra.
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Cargo sin pagos: el saldo es el importe completo | Permitido | ✅ OK |
+| 2 | Pago parcial: el saldo baja a lo que falta pagar | Permitido | ✅ OK |
+| 3 | Cargo pagado por completo: el paciente no figura como deudor | Permitido | ✅ OK |
+| 4 | Un cargo anulado no genera deuda | Permitido | ✅ OK |
+| 5 | Deuda de hace 3 días: todavía no hay alerta | Permitido | ✅ OK |
+| 6 | Deuda de hace 4 días: aparece la alerta | Permitido | ✅ OK |
+| 7 | Dos cargos (uno viejo y uno de hoy): total y parte vencida por separado | Permitido | ✅ OK |
+| 8 | Pago sin aplicar: se muestra como saldo a favor, no baja la deuda | Permitido | ✅ OK |
+| 9 | La alerta muestra la fecha del último contacto por la deuda | Permitido | ✅ OK |
+
 ## Conclusión
 
 - Los 11 triggers y el procedimiento `usp_CrearTurno` **funcionan** tal como están escritos.
 - ~~Disponibilidad: bloquear o avisar~~ → resuelto en la migración 02 (avisar y marcar).
 - ~~Pagos: faltan controles en `Cargo` y `Pago`~~ → resuelto en la migración 03.
 - ~~Roles y coherencia del turno~~ → resuelto en la migración 04.
-- Lo que falta ya no son huecos de las reglas existentes, sino funcionalidades sin construir (ver el diagnóstico): saldos y alertas de deuda, obras sociales, odontóloga y turno en `Consulta`, versiones de cuestionarios protegidas y auditoría.
+- ~~Saldos y alertas de deuda~~ → construido en la migración 05 (vistas).
+- Lo que falta ya no son huecos de las reglas existentes, sino funcionalidades sin construir (ver el diagnóstico): obras sociales, odontóloga y turno en `Consulta`, versiones de cuestionarios protegidas y auditoría.

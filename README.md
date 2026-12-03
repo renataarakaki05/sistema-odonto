@@ -43,6 +43,13 @@ Los turnos se crean con el procedimiento `usp_CrearTurno`, que les da 30 minutos
 EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:00';
 ```
 
+Las deudas se consultan con vistas, siempre calculadas a partir de cargos y pagos:
+
+```sql
+SELECT * FROM vw_DeudaPaciente;   -- quién debe y cuánto
+SELECT * FROM vw_AlertaDeuda;     -- deudas con más de 3 días
+```
+
 Para insertar o modificar turnos, o cambiar la disponibilidad cuando afecta turnos, hay que identificar antes al usuario, porque el historial lo registra:
 
 ```sql

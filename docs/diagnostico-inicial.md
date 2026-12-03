@@ -75,7 +75,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 | Confirmar solo si el paciente llegó | ✅ | Agregado en la migración 04: no se confirma la atención de un paciente Ausente o sin llegada registrada |
 | Cambio de disponibilidad → notificar, no reprogramar | ❌ → ✅ | El trigger **bloqueaba** el cambio. Resuelto en la migración 02: marca el turno y avisa a recepción |
 | Consulta con odontóloga responsable y turno | ❌ | `Consulta` no tiene `IdOdontologa` ni `IdTurno` |
-| Alerta de deudas con más de 3 días | ❌ | No hay mecanismo ni vista de saldos |
+| Alerta de deudas con más de 3 días | ❌ → ✅ | Construido en la migración 05: vistas `vw_SaldoCargo`, `vw_DeudaPaciente` y `vw_AlertaDeuda` |
 | Tarifas y condiciones por obra social (token OSDE, copago Swiss Medical) | ❌ | `ObraSocial` es texto libre; `Tarifa` no se vincula a coberturas |
 | Auditoría de acciones | ❌ | La tabla existe, pero nada la llena |
 
@@ -86,7 +86,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 3. ~~**Integridad de pagos fuera de `PagoCargo`.**~~ Resuelto (migración 03): triggers en `Cargo` y `Pago`; para anular un cargo pagado hay que desaplicar sus pagos primero. (Antes: anular un cargo con pagos aplicados, o bajar el importe de un `Pago` o `Cargo` ya aplicado, no se controlaba.)
 4. **Referencias cruzadas sin validar.** `Foto.IdConsulta`, `Cargo.IdConsulta` y `ComprobantePago.IdPago` pueden apuntar a registros de otro paciente.
 5. **Métodos de pago.** Solo Efectivo y Transferencia; confirmar si se usa tarjeta.
-6. **Alertas programadas.** SQL Server Express no ejecuta trabajos del Agent, así que las alertas por tiempo (deudas) conviene resolverlas con una vista que la aplicación consulte.
+6. ~~**Alertas programadas.**~~ Resuelto (migración 05): como SQL Server Express no ejecuta trabajos del Agent, la alerta de deudas es una vista (`vw_AlertaDeuda`) que la aplicación consulta.
 
 ## 4. Verificación de los triggers
 

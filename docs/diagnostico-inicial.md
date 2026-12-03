@@ -69,12 +69,12 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 | Historial de cambios de turnos | ✅ | Trigger con usuario y motivo de cancelación |
 | Pagos parciales; cargos y pagos separados | ✅ | `PagoCargo` bien validado; desde la migración 03 también se controlan los cambios en `Cargo` y `Pago` |
 | Firma vinculada a la consulta | ✅ | UNIQUE por consulta |
-| Cuestionarios versionados sin sobrescribir | 🟡 | Se agrega una fila por cada vez, pero nada impide hacer UPDATE o DELETE de las anteriores |
+| Cuestionarios versionados sin sobrescribir | 🟡 → ✅ | Se agregaba una fila por cada vez, pero nada impedía hacer UPDATE o DELETE de las anteriores. Resuelto en la migración 06: solo se puede cargar la firma si todavía no estaba |
 | Turno de 30 min por defecto | 🟡 → ✅ | Resuelto en la migración 04 con el procedimiento `usp_CrearTurno` |
 | Permisos por rol | 🟡 → ✅ | Resuelto en la base (migración 04): turnos y disponibilidad solo para odontólogas, y solo ellas confirman atenciones. Los permisos de pantalla se resuelven en la aplicación |
 | Confirmar solo si el paciente llegó | ✅ | Agregado en la migración 04: no se confirma la atención de un paciente Ausente o sin llegada registrada |
 | Cambio de disponibilidad → notificar, no reprogramar | ❌ → ✅ | El trigger **bloqueaba** el cambio. Resuelto en la migración 02: marca el turno y avisa a recepción |
-| Consulta con odontóloga responsable y turno | ❌ | `Consulta` no tiene `IdOdontologa` ni `IdTurno` |
+| Consulta con odontóloga responsable y turno | ❌ → ✅ | `Consulta` no tenía `IdOdontologa` ni `IdTurno`. Agregados en la migración 06 (odontóloga obligatoria, turno opcional y como mucho una consulta por turno) |
 | Alerta de deudas con más de 3 días | ❌ → ✅ | Construido en la migración 05: vistas `vw_SaldoCargo`, `vw_DeudaPaciente` y `vw_AlertaDeuda` |
 | Tarifas y condiciones por obra social (token OSDE, copago Swiss Medical) | ❌ | `ObraSocial` es texto libre; `Tarifa` no se vincula a coberturas |
 | Auditoría de acciones | ❌ | La tabla existe, pero nada la llena |
@@ -84,7 +84,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 1. ~~**Disponibilidad.** La regla dice "detectar y notificar"; el trigger bloquea.~~ Resuelto (migración 02): se decidió avisar y marcar con `Turno.TieneConflictoHorario`.
 2. ~~**`Notificacion.IdConsulta` es obligatorio.**~~ Resuelto en parte (migración 02): ahora una notificación puede apuntar a un turno y dirigirse a un rol. Para las alertas de deuda todavía falta poder referirse a un paciente o a un cargo.
 3. ~~**Integridad de pagos fuera de `PagoCargo`.**~~ Resuelto (migración 03): triggers en `Cargo` y `Pago`; para anular un cargo pagado hay que desaplicar sus pagos primero. (Antes: anular un cargo con pagos aplicados, o bajar el importe de un `Pago` o `Cargo` ya aplicado, no se controlaba.)
-4. **Referencias cruzadas sin validar.** `Foto.IdConsulta`, `Cargo.IdConsulta` y `ComprobantePago.IdPago` pueden apuntar a registros de otro paciente.
+4. ~~**Referencias cruzadas sin validar.**~~ Resuelto (migración 06) con claves foráneas compuestas: `Foto.IdConsulta`, `Cargo.IdConsulta`, `ComprobantePago.IdPago` y el nuevo `Consulta.IdTurno` solo pueden apuntar a registros del mismo paciente.
 5. **Métodos de pago.** Solo Efectivo y Transferencia; confirmar si se usa tarjeta.
 6. ~~**Alertas programadas.**~~ Resuelto (migración 05): como SQL Server Express no ejecuta trabajos del Agent, la alerta de deudas es una vista (`vw_AlertaDeuda`) que la aplicación consulta.
 

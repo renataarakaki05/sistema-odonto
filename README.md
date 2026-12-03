@@ -18,7 +18,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 ## Tecnologías
 
 - SQL Server Express + SQL Server Management Studio
-- T-SQL: restricciones, claves foráneas y triggers para las reglas de negocio
+- T-SQL: restricciones, claves foráneas (incluidas compuestas, para que una foto o un cargo no apunten a la consulta de otro paciente) y triggers para las reglas de negocio
 
 ## Estructura
 
@@ -26,7 +26,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 base-de-datos/
   01_esquema_actual.sql   Esquema completo y vigente: 19 tablas, restricciones y triggers
   02_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
-  pruebas/                Pruebas de turnos, disponibilidad y pagos (no dejan datos)
+  pruebas/                85 pruebas: turnos, disponibilidad, pagos, deudas y consultas (no dejan datos)
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes
   resultados-pruebas.md   Qué controla hoy la base y qué falta

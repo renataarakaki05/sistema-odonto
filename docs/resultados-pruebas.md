@@ -5,7 +5,7 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** las 67 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
+**Resumen:** las 85 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
 | Fecha | Cambio |
 |---|---|
@@ -14,6 +14,7 @@ Cada prueba corre dentro de una transacción que se deshace al final, así que l
 | 2/12/2026 | Migración 03 (integridad de pagos): se resolvieron los 4 huecos de pagos y se agregaron pruebas. 45 OK, 4 huecos |
 | 2/12/2026 | Migración 04 (roles y turnos): se resolvieron los últimos 4 huecos y se agregaron pruebas. 58 OK, 0 huecos |
 | 2/12/2026 | Migración 05 (vistas de saldos y alertas de deuda): 9 pruebas nuevas. 67 OK |
+| 2/12/2026 | Migración 06 (consultas, mismo paciente, cuestionarios): 18 pruebas nuevas. 85 OK |
 
 ## Cómo correrlas
 
@@ -118,11 +119,37 @@ Vistas `vw_SaldoCargo`, `vw_DeudaPaciente` y `vw_AlertaDeuda` (migración 05). C
 | 8 | Pago sin aplicar: se muestra como saldo a favor, no baja la deuda | Permitido | ✅ OK |
 | 9 | La alerta muestra la fecha del último contacto por la deuda | Permitido | ✅ OK |
 
+## Consultas, registros del mismo paciente y cuestionarios ([05_prueba_consultas.sql](../base-de-datos/pruebas/05_prueba_consultas.sql))
+
+Migración 06. Que una foto, un cargo, un comprobante o una consulta apunten a registros **del mismo paciente** se controla con claves foráneas compuestas (`(IdConsulta, IdPaciente)` → `Consulta`), sin triggers: por eso el error es el 547.
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Registrar una consulta a cargo de la odontóloga | Permitido | ✅ OK |
+| 2 | Registrar una consulta a cargo de una recepcionista | Error 50016 | ✅ OK |
+| 3 | Vincular la consulta al turno del mismo paciente | Permitido | ✅ OK |
+| 4 | Vincular la consulta al turno de otro paciente | Error 547 (FK) | ✅ OK |
+| 5 | Dos consultas para el mismo turno | Error 2601 (índice único) | ✅ OK |
+| 6 | Varias consultas sin turno (urgencias) para el mismo paciente | Permitido | ✅ OK |
+| 7 | Registrar una consulta sobre un turno cancelado | Error 50017 | ✅ OK |
+| 8 | Cambiar el rol de una odontóloga que tiene consultas | Error 50014 | ✅ OK |
+| 9 | Foto del paciente asociada a su consulta (y otra sin consulta) | Permitido | ✅ OK |
+| 10 | Foto asociada a la consulta de otro paciente | Error 547 (FK) | ✅ OK |
+| 11 | Cargo asociado a la consulta de otro paciente | Error 547 (FK) | ✅ OK |
+| 12 | Comprobante asociado al pago de otro paciente | Error 547 (FK) | ✅ OK |
+| 13 | Cambiar el paciente de una consulta que ya tiene fotos | Error 547 (FK) | ✅ OK |
+| 14 | Completar el cuestionario dos veces: quedan las dos versiones | Permitido | ✅ OK |
+| 15 | Modificar las respuestas de un cuestionario ya cargado | Error 50018 | ✅ OK |
+| 16 | Borrar un cuestionario | Error 50018 | ✅ OK |
+| 17 | Cargar la firma de un cuestionario que todavía no la tenía | Permitido | ✅ OK |
+| 18 | Reemplazar una firma ya cargada | Error 50018 | ✅ OK |
+
 ## Conclusión
 
-- Los 11 triggers y el procedimiento `usp_CrearTurno` **funcionan** tal como están escritos.
+- Los 13 triggers y el procedimiento `usp_CrearTurno` **funcionan** tal como están escritos.
 - ~~Disponibilidad: bloquear o avisar~~ → resuelto en la migración 02 (avisar y marcar).
 - ~~Pagos: faltan controles en `Cargo` y `Pago`~~ → resuelto en la migración 03.
 - ~~Roles y coherencia del turno~~ → resuelto en la migración 04.
 - ~~Saldos y alertas de deuda~~ → construido en la migración 05 (vistas).
-- Lo que falta ya no son huecos de las reglas existentes, sino funcionalidades sin construir (ver el diagnóstico): obras sociales, odontóloga y turno en `Consulta`, versiones de cuestionarios protegidas y auditoría.
+- ~~Odontóloga y turno en `Consulta`, registros cruzados entre pacientes, versiones de cuestionarios~~ → resuelto en la migración 06.
+- Lo que falta son funcionalidades que dependen de las respuestas del consultorio (ver el diagnóstico): obras sociales, medios de pago y auditoría.

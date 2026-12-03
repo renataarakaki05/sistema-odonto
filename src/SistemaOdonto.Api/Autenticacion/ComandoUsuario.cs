@@ -10,7 +10,7 @@ namespace SistemaOdonto.Api.Autenticacion;
 ///   dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --nombre "Ana" --rol Odontologa
 ///   dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com              (cambiar contraseña)
 ///   dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --desbloquear
-/// La contraseña se pide por consola, sin mostrarla.
+/// La contraseña se pide por consola, sin mostrarla (se ve un * por letra).
 /// </summary>
 public static class ComandoUsuario
 {
@@ -86,8 +86,12 @@ public static class ComandoUsuario
         {
             var tecla = Console.ReadKey(intercept: true);
             if (tecla.Key == ConsoleKey.Enter) break;
-            if (tecla.Key == ConsoleKey.Backspace) { if (texto.Length > 0) texto.Length--; }
-            else if (!char.IsControl(tecla.KeyChar)) texto.Append(tecla.KeyChar);
+            // Un * por letra: no muestra la clave, pero deja ver cuántas se escribieron y si se borró.
+            if (tecla.Key == ConsoleKey.Backspace)
+            {
+                if (texto.Length > 0) { texto.Length--; Console.Write("\b \b"); }
+            }
+            else if (!char.IsControl(tecla.KeyChar)) { texto.Append(tecla.KeyChar); Console.Write('*'); }
         }
         Console.WriteLine();
         return texto.ToString();

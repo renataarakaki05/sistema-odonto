@@ -8,6 +8,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($Base -notlike '*Demo*') { throw "Este script es solo para la base de demo." }
 
+# Las ventanas nuevas heredan el PATH de esta consola: se recarga el de Windows para que encuentren dotnet y npm
+# aunque se hayan instalado después de abrirla.
+$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+
 $raiz = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $cadena = "Server=$Servidor;Database=$Base;Integrated Security=true;TrustServerCertificate=true"
 

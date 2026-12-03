@@ -15,11 +15,9 @@ namespace SistemaOdonto.Api.Autenticacion;
 public static class EsquemasAutenticacion
 {
     public const string Sesion = "Sesion";
-    public const string PasoDos = "PasoDos";
     public const string ClaimSello = "sello";
 
     public static readonly TimeSpan DuracionSesion = TimeSpan.FromHours(8);
-    public static readonly TimeSpan DuracionPasoDos = TimeSpan.FromMinutes(5);
 
     public static IServiceCollection AgregarAutenticacion(this IServiceCollection servicios, IHostEnvironment entorno)
     {
@@ -30,18 +28,11 @@ public static class EsquemasAutenticacion
                 o.ExpireTimeSpan = DuracionSesion;
                 o.SlidingExpiration = true;
                 o.Events.OnValidatePrincipal = ValidarSello;
-            })
-            .AddCookie(PasoDos, o =>
-            {
-                Configurar(o, "odonto.paso2", entorno);
-                o.ExpireTimeSpan = DuracionPasoDos;
-                o.SlidingExpiration = false;
             });
 
         servicios.AddAuthorizationBuilder()
             // Todo endpoint exige sesión salvo que diga lo contrario.
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder(Sesion).RequireAuthenticatedUser().Build())
-            .AddPolicy(PasoDos, p => p.AddAuthenticationSchemes(PasoDos).RequireAuthenticatedUser());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder(Sesion).RequireAuthenticatedUser().Build());
 
         // Frena la prueba masiva de contraseñas desde una misma IP (además del bloqueo por cuenta).
         servicios.AddRateLimiter(o =>
@@ -72,7 +63,7 @@ public static class EsquemasAutenticacion
         o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
     }
 
-    /// <summary>Corta la sesión si la usuaria fue desactivada o cambió su contraseña o su app.</summary>
+    /// <summary>Corta la sesión si la usuaria fue desactivada o cambió su contraseña.</summary>
     private static async Task ValidarSello(CookieValidatePrincipalContext contexto)
     {
         var principal = contexto.Principal!;

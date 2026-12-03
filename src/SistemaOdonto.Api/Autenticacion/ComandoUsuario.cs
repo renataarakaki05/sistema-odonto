@@ -8,7 +8,8 @@ namespace SistemaOdonto.Api.Autenticacion;
 /// Alta de usuarias y cambio de contraseña desde la consola, para la puesta en marcha (todavía
 /// no hay pantalla de administración):
 ///   dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --nombre "Ana" --rol Odontologa
-///   dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --restablecer-app
+///   dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com              (cambiar contraseña)
+///   dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --desbloquear
 /// La contraseña se pide por consola, sin mostrarla.
 /// </summary>
 public static class ComandoUsuario
@@ -16,7 +17,7 @@ public static class ComandoUsuario
     public static async Task<int> EjecutarAsync(string[] args, IServiceProvider proveedor)
     {
         string? email = null, nombre = null, rol = null;
-        var restablecerApp = false;
+        var desbloquear = false;
         for (var i = 1; i < args.Length; i++)
         {
             switch (args[i])
@@ -24,7 +25,7 @@ public static class ComandoUsuario
                 case "--email" when i + 1 < args.Length: email = args[++i]; break;
                 case "--nombre" when i + 1 < args.Length: nombre = args[++i]; break;
                 case "--rol" when i + 1 < args.Length: rol = args[++i]; break;
-                case "--restablecer-app": restablecerApp = true; break;
+                case "--desbloquear": desbloquear = true; break;
                 default: Console.Error.WriteLine($"Argumento desconocido: {args[i]}"); return 2;
             }
         }
@@ -36,12 +37,12 @@ public static class ComandoUsuario
         var hasheador = alcance.ServiceProvider.GetRequiredService<IHasheadorContrasenas>();
         var usuario = await usuarios.BuscarPorEmailAsync(Usuario.NormalizarEmail(email), CancellationToken.None);
 
-        if (restablecerApp)
+        if (desbloquear)
         {
             if (usuario is null) { Console.Error.WriteLine("No existe una usuaria con ese email."); return 1; }
-            usuario.RestablecerTotp();
+            usuario.Desbloquear();
             await usuarios.GuardarAsync(CancellationToken.None);
-            Console.WriteLine("App de autenticación restablecida: en el próximo ingreso se configura de nuevo.");
+            Console.WriteLine("Cuenta desbloqueada: ya puede volver a ingresar.");
             return 0;
         }
 
@@ -59,11 +60,12 @@ public static class ComandoUsuario
         if (usuario is null)
         {
             usuarios.Agregar(Usuario.Crear(nombre!, email, rol!, hash));
-            Console.WriteLine("Usuaria creada. En el primer ingreso va a configurar la app de autenticación.");
+            Console.WriteLine("Usuaria creada. Ya puede ingresar con su email y contraseña.");
         }
         else
         {
             usuario.CambiarContrasena(hash);
+            usuario.Desbloquear();
             if (nombre is not null || rol is not null)
                 usuario.ActualizarDatos(nombre ?? usuario.Nombre, rol ?? usuario.Rol);
             usuario.Activar();

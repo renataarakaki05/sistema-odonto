@@ -69,20 +69,13 @@ public sealed class ApiConBase : WebApplicationFactory<Program>, IAsyncLifetime
         return usuaria;
     }
 
-    /// <summary>Cliente con una usuaria nueva que ya completó el ingreso (contraseña y código).</summary>
+    /// <summary>Cliente con una usuaria nueva que ya ingresó.</summary>
     public async Task<(HttpClient Cliente, Usuario Usuaria)> ClienteConSesionAsync(string rol = Roles.Recepcionista)
     {
         const string clave = "clave-de-prueba-larga";
         var usuaria = await CrearUsuariaAsync(clave, rol);
         var cliente = CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         (await System.Net.Http.Json.HttpClientJsonExtensions.PostAsJsonAsync(cliente, "/api/auth/ingresar", new { email = usuaria.Email, contrasena = clave }))
-            .EnsureSuccessStatusCode();
-        await cliente.GetAsync("/api/auth/app-autenticacion");
-
-        var secretoProtegido = await ConUsuariaAsync(usuaria.IdUsuario, (u, _) => Task.FromResult(u.SecretoTotp!));
-        var secreto = Services.GetRequiredService<IProtectorSecretos>().Desproteger(secretoProtegido);
-        var codigo = Totp.Codigo(secreto, Totp.Paso(DateTimeOffset.UtcNow));
-        (await System.Net.Http.Json.HttpClientJsonExtensions.PostAsJsonAsync(cliente, "/api/auth/codigo", new { codigo }))
             .EnsureSuccessStatusCode();
         return (cliente, usuaria);
     }

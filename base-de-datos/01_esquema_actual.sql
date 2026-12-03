@@ -1,6 +1,6 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-03 02:27.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-03 16:10.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 a 13.
+-- Incluye las migraciones 02 a 14.
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;
@@ -579,9 +579,6 @@ CREATE TABLE [dbo].[Usuario](
 	[Activo] [bit] NOT NULL,
 	[IntentosFallidos] [int] NOT NULL,
 	[BloqueadoHasta] [datetime2](0) NULL,
-	[SecretoTotp] [nvarchar](500) NULL,
-	[TotpConfirmadoEn] [datetime2](0) NULL,
-	[UltimoPasoTotp] [bigint] NULL,
 	[SelloSeguridad] [uniqueidentifier] NOT NULL,
 PRIMARY KEY CLUSTERED 
 (
@@ -1433,12 +1430,6 @@ ALTER TABLE [dbo].[Usuario]  WITH CHECK ADD  CONSTRAINT [CK_Usuario_IntentosFall
 GO
 
 ALTER TABLE [dbo].[Usuario] CHECK CONSTRAINT [CK_Usuario_IntentosFallidos]
-GO
-
-ALTER TABLE [dbo].[Usuario]  WITH CHECK ADD  CONSTRAINT [CK_Usuario_TotpConfirmado] CHECK  (([TotpConfirmadoEn] IS NULL OR [SecretoTotp] IS NOT NULL))
-GO
-
-ALTER TABLE [dbo].[Usuario] CHECK CONSTRAINT [CK_Usuario_TotpConfirmado]
 GO
 
 ALTER TABLE [dbo].[Turno]  WITH CHECK ADD CHECK  (([EstadoAsistencia]='Tardanza' OR [EstadoAsistencia]='Ausente' OR [EstadoAsistencia]='Presente' OR [EstadoAsistencia]='Pendiente'))

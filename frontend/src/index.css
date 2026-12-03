@@ -157,15 +157,6 @@ button:disabled {
   line-height: 1.4;
 }
 
-.qr {
-  display: flex;
-  justify-content: center;
-}
-
-.secreto code {
-  word-break: break-all;
-}
-
 /* ---------- Navegación y secciones ---------- */
 
 .menu a,

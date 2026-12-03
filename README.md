@@ -18,7 +18,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 - **Consultas (hecho):** se anotan desde el turno al que el paciente llegó (motivo, trabajos, evolución y próximo control), se corrigen solo el mismo día y después reciben aclaraciones; recepción genera el cargo desde la consulta o marca que no se cobra.
 - **Agenda (hecho):** semana con horarios libres, horarios de atención y bloqueos, turnos y sobreturnos, reprogramar, cancelar con motivo, llegada y confirmación de la atención.
 - **Pacientes (hecho):** búsqueda sin acentos, alta y edición con validaciones, antecedentes con alertas destacadas y deuda visible en la ficha.
-- **Ingreso seguro (hecho):** contraseña + código de una app de autenticación, bloqueo por intentos fallidos, sesión en cookie protegida.
+- **Ingreso seguro (hecho):** email y contraseña (sin código del teléfono, por decisión del cliente), bloqueo por intentos fallidos, límite de pedidos por IP y sesión en cookie protegida.
 
 ## Tecnologías
 
@@ -75,7 +75,7 @@ Para mostrar el sistema sin datos reales hay una base aparte, `SistemaOdontologi
 .\base-de-datos\demo\iniciar_demo.ps1       # abre la API y la pantalla contra la base de demo
 ```
 
-Se ingresa como `odontologa@ejemplo.com` o `recepcion@ejemplo.com`. La primera vez, cada una configura la app de autenticación. La demo trae:
+Se ingresa como `odontologa@ejemplo.com` o `recepcion@ejemplo.com`, con la contraseña elegida al prepararla. La demo trae:
 - la agenda de hoy: pacientes atendidos, uno que llegó y espera su consulta, y un sobreturno;
 - controles de los últimos meses;
 - pagos parciales, una deuda vencida (a ese paciente no se le puede dar turno), saldo a favor y una transferencia sin factura.

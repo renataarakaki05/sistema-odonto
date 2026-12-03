@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SistemaOdonto.Aplicacion.Autenticacion;
@@ -45,13 +44,4 @@ public sealed class HasheadorContrasenas : IHasheadorContrasenas
             return VerificacionContrasena.Incorrecta;
         }
     }
-}
-
-public sealed class ProtectorSecretos(IDataProtectionProvider proveedor) : IProtectorSecretos
-{
-    private readonly IDataProtector _protector = proveedor.CreateProtector("SistemaOdonto.Totp.v1");
-
-    public string Proteger(byte[] secreto) => Convert.ToBase64String(_protector.Protect(secreto));
-
-    public byte[] Desproteger(string secretoProtegido) => _protector.Unprotect(Convert.FromBase64String(secretoProtegido));
 }

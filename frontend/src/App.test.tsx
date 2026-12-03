@@ -46,15 +46,13 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor.')
   })
 
-  it('primer ingreso: contraseña, QR de la app y código', async () => {
+  it('ingresa con email y contraseña', async () => {
     const usuario = userEvent.setup()
-    let codigoRecibido: unknown
+    let recibido: unknown
     simularApi({
       'GET /api/auth/yo': () => new Response('', { status: 401 }),
-      'POST /api/auth/ingresar': () => json({ paso: 'configurar-app' }),
-      'GET /api/auth/app-autenticacion': () => json({ secretoBase32: 'MZXW6YTBOI', uri: 'otpauth://totp/x?secret=MZXW6YTBOI' }),
-      'POST /api/auth/codigo': (cuerpo) => {
-        codigoRecibido = cuerpo
+      'POST /api/auth/ingresar': (cuerpo) => {
+        recibido = cuerpo
         return json(ana)
       },
     })
@@ -64,17 +62,11 @@ describe('App', () => {
     await usuario.type(screen.getByLabelText('Contraseña'), 'clave-larga-123')
     await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
 
-    expect(await screen.findByTitle('Código QR para la app de autenticación')).toBeInTheDocument()
-    expect(screen.getByText('MZXW6YTBOI')).toBeInTheDocument()
-
-    await usuario.type(screen.getByLabelText('Código'), '12a3456')
-    await usuario.click(screen.getByRole('button', { name: 'Verificar' }))
-
     expect(await screen.findByText('Ana · Odontóloga')).toBeInTheDocument()
-    expect(codigoRecibido).toEqual({ codigo: '123456' })
+    expect(recibido).toEqual({ email: 'ana@ejemplo.com', contrasena: 'clave-larga-123' })
   })
 
-  it('muestra el error de contraseña incorrecta', async () => {
+  it('muestra el error de contraseña incorrecta y borra la contraseña', async () => {
     const usuario = userEvent.setup()
     simularApi({
       'GET /api/auth/yo': () => new Response('', { status: 401 }),
@@ -87,49 +79,22 @@ describe('App', () => {
     await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Email o contraseña incorrectos.')
+    expect(screen.getByLabelText('Contraseña')).toHaveValue('')
   })
 
-  it('código incorrecto deja reintentar; si el paso venció vuelve a pedir la contraseña', async () => {
+  it('cuenta bloqueada muestra el aviso', async () => {
     const usuario = userEvent.setup()
-    let intentos = 0
     simularApi({
       'GET /api/auth/yo': () => new Response('', { status: 401 }),
-      'POST /api/auth/ingresar': () => json({ paso: 'codigo' }),
-      'POST /api/auth/codigo': () => (++intentos === 1 ? problema('Código incorrecto.', 401) : new Response('', { status: 401 })),
+      'POST /api/auth/ingresar': () => problema('Demasiados intentos fallidos. La cuenta queda bloqueada 15 minutos.', 423),
     })
     render(<App />)
 
     await usuario.type(await screen.findByLabelText('Email'), 'ana@ejemplo.com')
     await usuario.type(screen.getByLabelText('Contraseña'), 'clave-larga-123')
     await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
-
-    await usuario.type(await screen.findByLabelText('Código'), '000000')
-    await usuario.click(screen.getByRole('button', { name: 'Verificar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Código incorrecto.')
-
-    await usuario.type(screen.getByLabelText('Código'), '111111')
-    await usuario.click(screen.getByRole('button', { name: 'Verificar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Pasaron más de 5 minutos. Ingresá de nuevo.')
-    expect(screen.getByLabelText('Contraseña')).toBeInTheDocument()
-  })
-
-  it('cuenta bloqueada vuelve a la contraseña con el aviso', async () => {
-    const usuario = userEvent.setup()
-    simularApi({
-      'GET /api/auth/yo': () => new Response('', { status: 401 }),
-      'POST /api/auth/ingresar': () => json({ paso: 'codigo' }),
-      'POST /api/auth/codigo': () => problema('Demasiados intentos fallidos. La cuenta queda bloqueada 15 minutos.', 423),
-    })
-    render(<App />)
-
-    await usuario.type(await screen.findByLabelText('Email'), 'ana@ejemplo.com')
-    await usuario.type(screen.getByLabelText('Contraseña'), 'clave-larga-123')
-    await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
-    await usuario.type(await screen.findByLabelText('Código'), '000000')
-    await usuario.click(screen.getByRole('button', { name: 'Verificar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('bloqueada 15 minutos')
-    expect(screen.getByLabelText('Contraseña')).toBeInTheDocument()
   })
 
   it('si la sesión vence mientras trabaja, vuelve al ingreso con un aviso y después a la misma pantalla', async () => {
@@ -142,8 +107,7 @@ describe('App', () => {
       'GET /api/consultas/sin-cobrar': vacio([]),
       'GET /api/cobros/deudores': vacio([]),
       'GET /api/cobros/transferencias-sin-factura': vacio([]),
-      'POST /api/auth/ingresar': () => json({ paso: 'codigo' }),
-      'POST /api/auth/codigo': () => {
+      'POST /api/auth/ingresar': () => {
         vencida = false
         return json(ana)
       },
@@ -154,8 +118,6 @@ describe('App', () => {
     await usuario.type(screen.getByLabelText('Email'), 'ana@ejemplo.com')
     await usuario.type(screen.getByLabelText('Contraseña'), 'clave-larga-123')
     await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
-    await usuario.type(await screen.findByLabelText('Código'), '123456')
-    await usuario.click(screen.getByRole('button', { name: 'Verificar' }))
 
     expect(await screen.findByRole('heading', { name: 'Cobros y deudas' })).toBeInTheDocument()
     expect(await screen.findByText('Nadie debe nada.')).toBeInTheDocument()

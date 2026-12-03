@@ -1,18 +1,9 @@
 import { ErrorApi, pedir } from './cliente'
 
 export type Usuario = { id: number; nombre: string; rol: 'Odontologa' | 'Recepcionista' }
-export type SiguientePaso = 'configurar-app' | 'codigo'
-export type ConfiguracionApp = { secretoBase32: string; uri: string }
 
-export async function ingresar(email: string, contrasena: string): Promise<SiguientePaso> {
-  const r = await pedir<{ paso: SiguientePaso }>('/api/auth/ingresar', { metodo: 'POST', cuerpo: { email, contrasena } })
-  return r.paso
-}
-
-export const obtenerConfiguracionApp = () => pedir<ConfiguracionApp>('/api/auth/app-autenticacion')
-
-export const enviarCodigo = (codigo: string) =>
-  pedir<Usuario>('/api/auth/codigo', { metodo: 'POST', cuerpo: { codigo } })
+export const ingresar = (email: string, contrasena: string) =>
+  pedir<Usuario>('/api/auth/ingresar', { metodo: 'POST', cuerpo: { email, contrasena } })
 
 export const salir = () => pedir<void>('/api/auth/salir', { metodo: 'POST' })
 

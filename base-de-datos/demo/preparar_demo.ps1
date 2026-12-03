@@ -4,7 +4,7 @@
 #   .\base-de-datos\demo\preparar_demo.ps1 -Reemplazar     la borra y la arma de nuevo (para repetir la demo)
 #
 # Pasos: crea la base con el migrador, crea a la odontóloga y a la recepcionista (pide la contraseña de cada
-# una; en el primer ingreso cada una configura la app de autenticación) y carga datos_demo.sql.
+# una, mínimo 12 caracteres) y carga datos_demo.sql.
 # Después, .\base-de-datos\demo\iniciar_demo.ps1 abre la API y la pantalla apuntando a esta base.
 param(
     [string]$Servidor = '.\SQLEXPRESS',
@@ -70,4 +70,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló la carga de datos de demo.' }
 
 Write-Host ""
 Write-Host "Listo. Para abrir el sistema con esta base:  .\base-de-datos\demo\iniciar_demo.ps1"
-Write-Host "Ingresar como odontologa@ejemplo.com o recepcion@ejemplo.com (la primera vez se configura la app de autenticación)."
+Write-Host "Ingresar como odontologa@ejemplo.com o recepcion@ejemplo.com con la contraseña que se eligió recién."

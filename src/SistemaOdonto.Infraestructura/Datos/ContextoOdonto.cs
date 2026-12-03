@@ -79,10 +79,7 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
             e.Property(u => u.Email).HasMaxLength(150).IsUnicode(false);
             e.Property(u => u.ContrasenaHash).HasMaxLength(255).IsUnicode(false);
             e.Property(u => u.Rol).HasMaxLength(30).IsUnicode(false);
-            e.Property(u => u.SecretoTotp).HasMaxLength(500);
             e.Property(u => u.BloqueadoHasta).HasColumnType("datetime2(0)");
-            e.Property(u => u.TotpConfirmadoEn).HasColumnType("datetime2(0)");
-            e.Ignore(u => u.TieneTotpConfirmado);
         });
 
         modelo.Entity<Paciente>(e =>

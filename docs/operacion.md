@@ -63,26 +63,25 @@ Quita las líneas `CREATE DATABASE`/`USE SistemaOdontologico` de los scripts, pa
 
 ## Usuarias e inicio de sesión
 
-El ingreso pide contraseña (mínimo 12 caracteres) y un código de 6 dígitos de una app de autenticación del teléfono (Google Authenticator, Microsoft Authenticator). La primera vez, después de la contraseña, la pantalla muestra un QR para cargar la app. Migración [11](../base-de-datos/11_migracion_login.sql).
+El ingreso pide email y contraseña (mínimo 12 caracteres). Al principio también pedía un código de una app del teléfono, pero el cliente decidió no usarlo (2026-12-03, migración [14](../base-de-datos/14_migracion_sin_codigo_app.sql)). Como el sistema se va a usar desde fuera del consultorio, la contraseña es la única barrera: conviene que sea larga, propia de cada usuaria y que no se anote a la vista.
 
 Mientras no haya pantalla de administración, las usuarias se crean desde la consola (la contraseña se pide sin mostrarla):
 
 ```powershell
 dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --nombre "Ana" --rol Odontologa
 dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com                      # cambiar contraseña
-dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --restablecer-app    # perdió el teléfono
+dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --desbloquear       # no esperar los 15 minutos
 ```
 
 Reglas:
 
-- 5 errores seguidos (contraseña o código) bloquean la cuenta 15 minutos. El contador vuelve a cero solo con un ingreso completo.
-- Un mismo código no se acepta dos veces. Se toleran ±30 segundos de diferencia de reloj.
+- 5 contraseñas mal puestas seguidas bloquean la cuenta 15 minutos. Un ingreso correcto vuelve el contador a cero. Cambiar la contraseña desde la consola también desbloquea.
 - Además, cada IP puede hacer como máximo 20 pedidos de ingreso por minuto.
-- La sesión dura 8 horas y se renueva con el uso. Cambiar la contraseña o la app, o desactivar a la usuaria, cierra sus sesiones abiertas.
+- La sesión dura 8 horas y se renueva con el uso. Cambiar la contraseña o desactivar a la usuaria cierra sus sesiones abiertas. Si la sesión vence mientras se trabaja, la pantalla vuelve al ingreso con un aviso y, al ingresar, sigue en la misma página.
 - La sesión viaja en una cookie `HttpOnly` y `SameSite=Strict`: el JavaScript de la página no puede leerla y otros sitios no pueden usarla.
-- Las contraseñas se guardan con PBKDF2 (ASP.NET Core Identity). La clave de la app se guarda cifrada con Data Protection.
+- Las contraseñas se guardan con PBKDF2 (ASP.NET Core Identity).
 
-**Claves de Data Protection:** cifran las cookies y las claves de las apps. Localmente quedan en el perfil de Windows. En Azure hay que guardarlas en un lugar persistente (`DataProtection:DirectorioClaves`, o Blob Storage + Key Vault): si se pierden, se cierran todas las sesiones y hay que restablecer la app de cada usuaria.
+**Claves de Data Protection:** cifran las cookies de sesión. Localmente quedan en el perfil de Windows. En Azure hay que guardarlas en un lugar persistente (`DataProtection:DirectorioClaves`, o Blob Storage + Key Vault): si se pierden, se cierran todas las sesiones y hay que volver a ingresar.
 
 ## Pacientes
 

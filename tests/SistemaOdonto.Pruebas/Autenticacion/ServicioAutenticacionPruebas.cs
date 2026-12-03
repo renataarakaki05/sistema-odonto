@@ -11,51 +11,32 @@ public class ServicioAutenticacionPruebas
 
     private readonly FakeTimeProvider _reloj = new(new DateTimeOffset(2030, 1, 7, 12, 0, 0, TimeSpan.Zero));
     private readonly RepositorioEnMemoria _repo = new();
-    private readonly ProtectorFalso _protector = new();
     private readonly ServicioAutenticacion _servicio;
     private readonly Usuario _ana;
 
     public ServicioAutenticacionPruebas()
     {
         var hasheador = new HasheadorFalso();
-        _servicio = new ServicioAutenticacion(_repo, hasheador, _protector, _reloj);
+        _servicio = new ServicioAutenticacion(_repo, hasheador, _reloj);
         _ana = Usuario.Crear("Ana", Email, Roles.Odontologa, hasheador.Hashear(Clave));
         _repo.Agregar(_ana);
     }
 
-    private async Task<byte[]> ConfigurarAppAsync()
-    {
-        var config = await _servicio.ObtenerConfiguracionTotpAsync(_ana.IdUsuario, default);
-        var secreto = _protector.Desproteger(_ana.SecretoTotp!);
-        var r = await _servicio.VerificarCodigoAsync(_ana.IdUsuario, CodigoActual(secreto), default);
-        Assert.Equal(EstadoCodigo.Correcto, r.Estado);
-        Assert.NotNull(config);
-        _reloj.Advance(TimeSpan.FromSeconds(30));
-        return secreto;
-    }
-
-    private string CodigoActual(byte[] secreto) => Totp.Codigo(secreto, Totp.Paso(_reloj.GetUtcNow()));
+    private Task<ResultadoIngreso> IngresarAsync(string email, string clave) => _servicio.IngresarAsync(email, clave, default);
 
     [Fact]
-    public async Task Contrasena_correcta_sin_app_pide_configurarla()
+    public async Task Email_y_contrasena_correctos_ingresan()
     {
-        var r = await _servicio.VerificarContrasenaAsync(" ANA@ejemplo.com ", Clave, default);
-        Assert.Equal(EstadoIngreso.RequiereConfigurarTotp, r.Estado);
-    }
-
-    [Fact]
-    public async Task Contrasena_correcta_con_app_pide_codigo()
-    {
-        await ConfigurarAppAsync();
-        var r = await _servicio.VerificarContrasenaAsync(Email, Clave, default);
-        Assert.Equal(EstadoIngreso.RequiereCodigo, r.Estado);
+        var r = await IngresarAsync(" ANA@ejemplo.com ", Clave);
+        Assert.Equal(EstadoIngreso.Correcto, r.Estado);
+        Assert.Same(_ana, r.Usuario);
     }
 
     [Fact]
     public async Task Email_inexistente_y_contrasena_incorrecta_dan_la_misma_respuesta()
     {
-        var inexistente = await _servicio.VerificarContrasenaAsync("nadie@ejemplo.com", Clave, default);
-        var incorrecta = await _servicio.VerificarContrasenaAsync(Email, "otra-clave-larga", default);
+        var inexistente = await IngresarAsync("nadie@ejemplo.com", Clave);
+        var incorrecta = await IngresarAsync(Email, "otra-clave-larga");
         Assert.Equal(EstadoIngreso.CredencialesInvalidas, inexistente.Estado);
         Assert.Equal(EstadoIngreso.CredencialesInvalidas, incorrecta.Estado);
         Assert.Null(incorrecta.Usuario);
@@ -65,87 +46,58 @@ public class ServicioAutenticacionPruebas
     public async Task Cinco_errores_bloquean_la_cuenta_aun_con_la_contrasena_correcta()
     {
         for (var i = 0; i < 4; i++)
-            Assert.Equal(EstadoIngreso.CredencialesInvalidas, (await _servicio.VerificarContrasenaAsync(Email, "mal", default)).Estado);
+            Assert.Equal(EstadoIngreso.CredencialesInvalidas, (await IngresarAsync(Email, "mal")).Estado);
 
-        Assert.Equal(EstadoIngreso.Bloqueado, (await _servicio.VerificarContrasenaAsync(Email, "mal", default)).Estado);
-        Assert.Equal(EstadoIngreso.Bloqueado, (await _servicio.VerificarContrasenaAsync(Email, Clave, default)).Estado);
+        Assert.Equal(EstadoIngreso.Bloqueado, (await IngresarAsync(Email, "mal")).Estado);
+        Assert.Equal(EstadoIngreso.Bloqueado, (await IngresarAsync(Email, Clave)).Estado);
     }
 
     [Fact]
     public async Task El_bloqueo_se_levanta_a_los_15_minutos()
     {
-        for (var i = 0; i < 5; i++) await _servicio.VerificarContrasenaAsync(Email, "mal", default);
+        for (var i = 0; i < 5; i++) await IngresarAsync(Email, "mal");
 
         _reloj.Advance(TimeSpan.FromMinutes(14));
-        Assert.Equal(EstadoIngreso.Bloqueado, (await _servicio.VerificarContrasenaAsync(Email, Clave, default)).Estado);
+        Assert.Equal(EstadoIngreso.Bloqueado, (await IngresarAsync(Email, Clave)).Estado);
         _reloj.Advance(TimeSpan.FromMinutes(1));
-        Assert.Equal(EstadoIngreso.RequiereConfigurarTotp, (await _servicio.VerificarContrasenaAsync(Email, Clave, default)).Estado);
+        Assert.Equal(EstadoIngreso.Correcto, (await IngresarAsync(Email, Clave)).Estado);
     }
 
     [Fact]
-    public async Task Los_codigos_incorrectos_suman_al_bloqueo_y_la_contrasena_sola_no_lo_reinicia()
+    public async Task Desbloquear_permite_ingresar_antes_de_los_15_minutos()
     {
-        await ConfigurarAppAsync();
-        for (var i = 0; i < 4; i++)
-        {
-            await _servicio.VerificarContrasenaAsync(Email, Clave, default);
-            Assert.Equal(EstadoCodigo.Incorrecto, (await _servicio.VerificarCodigoAsync(_ana.IdUsuario, "000000", default)).Estado);
-        }
+        for (var i = 0; i < 5; i++) await IngresarAsync(Email, "mal");
 
-        await _servicio.VerificarContrasenaAsync(Email, Clave, default);
-        Assert.Equal(EstadoCodigo.Bloqueado, (await _servicio.VerificarCodigoAsync(_ana.IdUsuario, "000000", default)).Estado);
+        _ana.Desbloquear();
+        Assert.Equal(EstadoIngreso.Correcto, (await IngresarAsync(Email, Clave)).Estado);
     }
 
     [Fact]
-    public async Task Un_ingreso_completo_reinicia_los_errores()
+    public async Task Un_ingreso_correcto_reinicia_los_errores()
     {
-        var secreto = await ConfigurarAppAsync();
-        for (var i = 0; i < 4; i++) await _servicio.VerificarContrasenaAsync(Email, "mal", default);
+        for (var i = 0; i < 4; i++) await IngresarAsync(Email, "mal");
 
-        await _servicio.VerificarContrasenaAsync(Email, Clave, default);
-        Assert.Equal(EstadoCodigo.Correcto, (await _servicio.VerificarCodigoAsync(_ana.IdUsuario, CodigoActual(secreto), default)).Estado);
+        Assert.Equal(EstadoIngreso.Correcto, (await IngresarAsync(Email, Clave)).Estado);
         Assert.Equal(0, _ana.IntentosFallidos);
+        Assert.Equal(EstadoIngreso.CredencialesInvalidas, (await IngresarAsync(Email, "mal")).Estado);
     }
 
     [Fact]
-    public async Task El_mismo_codigo_no_sirve_dos_veces()
+    public async Task Una_usuaria_desactivada_no_ingresa()
     {
-        var secreto = await ConfigurarAppAsync();
-        var codigo = CodigoActual(secreto);
+        var desactivada = Usuario.Crear("Eva", "eva@ejemplo.com", Roles.Recepcionista, "h:" + Clave);
+        typeof(Usuario).GetProperty(nameof(Usuario.Activo))!.SetValue(desactivada, false);
+        _repo.Agregar(desactivada);
 
-        Assert.Equal(EstadoCodigo.Correcto, (await _servicio.VerificarCodigoAsync(_ana.IdUsuario, codigo, default)).Estado);
-        Assert.Equal(EstadoCodigo.Incorrecto, (await _servicio.VerificarCodigoAsync(_ana.IdUsuario, codigo, default)).Estado);
+        Assert.Equal(EstadoIngreso.CredencialesInvalidas, (await IngresarAsync("eva@ejemplo.com", Clave)).Estado);
     }
 
     [Fact]
-    public async Task Recargar_la_configuracion_no_cambia_la_clave_hasta_confirmarla()
-    {
-        var primera = await _servicio.ObtenerConfiguracionTotpAsync(_ana.IdUsuario, default);
-        var segunda = await _servicio.ObtenerConfiguracionTotpAsync(_ana.IdUsuario, default);
-        Assert.Equal(primera!.SecretoBase32, segunda!.SecretoBase32);
-
-        await ConfigurarAppAsync();
-        Assert.Null(await _servicio.ObtenerConfiguracionTotpAsync(_ana.IdUsuario, default));
-    }
-
-    [Fact]
-    public async Task La_clave_se_guarda_cifrada()
-    {
-        var config = await _servicio.ObtenerConfiguracionTotpAsync(_ana.IdUsuario, default);
-        Assert.DoesNotContain(config!.SecretoBase32, _ana.SecretoTotp!);
-        Assert.StartsWith(ProtectorFalso.Prefijo, _ana.SecretoTotp);
-    }
-
-    [Fact]
-    public async Task Confirmar_la_app_o_cambiar_la_contrasena_invalida_las_sesiones()
+    public async Task Cambiar_la_contrasena_invalida_las_sesiones()
     {
         var sello = _ana.SelloSeguridad;
         Assert.True(await _servicio.SesionVigenteAsync(_ana.IdUsuario, sello, default));
 
-        await ConfigurarAppAsync();
-        Assert.False(await _servicio.SesionVigenteAsync(_ana.IdUsuario, sello, default));
-
-        sello = _ana.SelloSeguridad;
         _ana.CambiarContrasena("h:otra");
         Assert.False(await _servicio.SesionVigenteAsync(_ana.IdUsuario, sello, default));
     }
@@ -154,8 +106,7 @@ public class ServicioAutenticacionPruebas
     public async Task Contrasena_con_hash_viejo_se_rehashea()
     {
         _ana.ActualizarHash("viejo:" + Clave);
-        var r = await _servicio.VerificarContrasenaAsync(Email, Clave, default);
-        Assert.Equal(EstadoIngreso.RequiereConfigurarTotp, r.Estado);
+        Assert.Equal(EstadoIngreso.Correcto, (await IngresarAsync(Email, Clave)).Estado);
         Assert.Equal("h:" + Clave, _ana.ContrasenaHash);
     }
 
@@ -190,14 +141,5 @@ public class ServicioAutenticacionPruebas
             hash == "h:" + contrasena ? VerificacionContrasena.Correcta
             : hash == "viejo:" + contrasena ? VerificacionContrasena.CorrectaRehashear
             : VerificacionContrasena.Incorrecta;
-    }
-
-    private sealed class ProtectorFalso : IProtectorSecretos
-    {
-        public const string Prefijo = "cifrado:";
-
-        public string Proteger(byte[] secreto) => Prefijo + Convert.ToHexString(secreto);
-
-        public byte[] Desproteger(string secretoProtegido) => Convert.FromHexString(secretoProtegido[Prefijo.Length..]);
     }
 }

@@ -19,9 +19,8 @@ public static class DependencyInjection
             .UseSqlServer(cadena)
             .AddInterceptors(new UsuarioEnLaSesionSql(proveedor.GetService<Aplicacion.IUsuarioActual>())));
 
-        // Las claves de Data Protection cifran las cookies de sesión y las claves TOTP guardadas.
-        // Si se pierden, nadie puede entrar hasta restablecer la app de autenticación.
-        // Localmente quedan en el perfil de Windows; en Azure se configura un directorio persistente
+        // Las claves de Data Protection cifran las cookies de sesión. Si se pierden, las sesiones
+        // abiertas se cortan y hay que volver a ingresar. Localmente quedan en el perfil de Windows; en Azure se configura un directorio persistente
         // (o, más adelante, Blob Storage + Key Vault).
         var proteccion = servicios.AddDataProtection().SetApplicationName("SistemaOdonto");
         var directorioClaves = configuracion["DataProtection:DirectorioClaves"];
@@ -33,8 +32,6 @@ public static class DependencyInjection
         servicios.AddScoped<Aplicacion.Agenda.IRepositorioAgenda, Agenda.RepositorioAgenda>();
         servicios.AddScoped<Aplicacion.Cobros.IRepositorioCobros, Cobros.RepositorioCobros>();
         servicios.AddScoped<Aplicacion.Consultas.IRepositorioConsultas, Consultas.RepositorioConsultas>();
-        servicios.AddSingleton<IHasheadorContrasenas, HasheadorContrasenas>();
-        servicios.AddSingleton<IProtectorSecretos, ProtectorSecretos>();
-        return servicios;
+        servicios.AddSingleton<IHasheadorContrasenas, HasheadorContrasenas>();        return servicios;
     }
 }

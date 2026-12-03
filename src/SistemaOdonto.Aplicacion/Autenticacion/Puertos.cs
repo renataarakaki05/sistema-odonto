@@ -17,10 +17,3 @@ public interface IHasheadorContrasenas
     string Hashear(string contrasena);
     VerificacionContrasena Verificar(string hash, string contrasena);
 }
-
-/// <summary>Cifra la clave TOTP antes de guardarla en la base.</summary>
-public interface IProtectorSecretos
-{
-    string Proteger(byte[] secreto);
-    byte[] Desproteger(string secretoProtegido);
-}

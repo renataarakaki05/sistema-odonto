@@ -17,6 +17,17 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($Base -notlike '*Demo*') { throw "La base de demo tiene que tener 'Demo' en el nombre (para no pisar la real)." }
 
+# Con el sistema abierto no se puede compilar (los archivos están en uso): se avisa antes de borrar nada.
+if (Get-Process -Name 'SistemaOdonto.Api' -ErrorAction SilentlyContinue) {
+    Write-Host ''
+    Write-Host 'El sistema está abierto. Cerrá las ventanas "Sistema odonto - API" y "Sistema odonto - pantalla"' -ForegroundColor Yellow
+    Write-Host 'y volvé a empezar.' -ForegroundColor Yellow
+    exit 1
+}
+
+# Las herramientas pueden haberse instalado después de abrir esta consola: se recarga el PATH de Windows.
+$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+
 $raiz = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $cadena = "Server=$Servidor;Database=$Base;Integrated Security=true;TrustServerCertificate=true"
 $sql = @('-S', $Servidor, '-E', '-C', '-I', '-b', '-f', '65001')
@@ -69,5 +80,6 @@ Write-Host 'Cargando datos ficticios...'
 if ($LASTEXITCODE -ne 0) { throw 'Falló la carga de datos de demo.' }
 
 Write-Host ""
-Write-Host "Listo. Para abrir el sistema con esta base:  .\base-de-datos\demo\iniciar_demo.ps1"
+Write-Host "Listo. Para abrir el sistema con esta base:  .\base-de-datos\demo\iniciar_demo.ps1 (o el ícono 'Abrir sistema')" -ForegroundColor Green
 Write-Host "Ingresar como odontologa@ejemplo.com o recepcion@ejemplo.com con la contraseña que se eligió recién."
+Write-Host "Ya se puede cerrar esta ventana."

@@ -72,7 +72,35 @@ describe('Cobros', () => {
     expect(within(bloque).getByRole('heading', { name: 'Contactos por la deuda' })).toBeInTheDocument()
   })
 
-  it('el pago se reparte a mano entre los cargos y el resto queda a favor', async () => {
+  it('el pago se reparte solo entre las deudas más viejas', async () => {
+    const usuario = userEvent.setup()
+    const llamadas = simularApi({
+      'GET /api/pacientes/7': () => json(paciente),
+      'GET /api/pacientes/7/cuenta': () => json(cuenta()),
+      'POST /api/pacientes/7/pagos': () => json({ id: 9 }, 201),
+    })
+    renderizarEn('/pacientes/7')
+
+    await usuario.click(await screen.findByRole('button', { name: 'Registrar pago' }))
+    await usuario.type(screen.getByLabelText('Importe recibido'), '7.000')
+    expect(screen.getByLabelText('Importe para Cementado')).toHaveValue('6000') // primero lo más viejo, completo
+    expect(screen.getByLabelText('Importe para Control de enero')).toHaveValue('1000') // y el resto al siguiente
+    await usuario.click(screen.getByRole('button', { name: 'Guardar pago' }))
+
+    await vi.waitFor(() =>
+      expect(llamadas.find((l) => l.clave === 'POST /api/pacientes/7/pagos')?.cuerpo).toEqual({
+        importe: 7000,
+        metodoPago: 'Efectivo',
+        observaciones: null,
+        aplicaciones: [
+          { idCargo: 1, importe: 6000 },
+          { idCargo: 2, importe: 1000 },
+        ],
+      }),
+    )
+  })
+
+  it('el reparto se puede cambiar a mano y el resto queda a favor', async () => {
     const usuario = userEvent.setup()
     const llamadas = simularApi({
       'GET /api/pacientes/7': () => json(paciente),
@@ -83,10 +111,8 @@ describe('Cobros', () => {
 
     await usuario.click(await screen.findByRole('button', { name: 'Registrar pago' }))
     await usuario.type(screen.getByLabelText('Importe recibido'), '10000')
-    await usuario.click(screen.getByRole('checkbox', { name: /Cementado/ }))
-    expect(screen.getByLabelText('Importe para Cementado')).toHaveValue('6000') // propone lo que falta del cargo
-    await usuario.click(screen.getByRole('checkbox', { name: /Control de enero/ }))
-    expect(screen.getByLabelText('Importe para Control de enero')).toHaveValue('4000') // y no más de lo que queda del pago
+    expect(screen.getByLabelText('Importe para Cementado')).toHaveValue('6000')
+    expect(screen.getByLabelText('Importe para Control de enero')).toHaveValue('4000')
 
     await usuario.clear(screen.getByLabelText('Importe para Control de enero'))
     await usuario.type(screen.getByLabelText('Importe para Control de enero'), '3000')
@@ -116,7 +142,6 @@ describe('Cobros', () => {
 
     await usuario.click(await screen.findByRole('button', { name: 'Registrar pago' }))
     await usuario.type(screen.getByLabelText('Importe recibido'), '5000')
-    await usuario.click(screen.getByRole('checkbox', { name: /Cementado/ }))
     await usuario.clear(screen.getByLabelText('Importe para Cementado'))
     await usuario.type(screen.getByLabelText('Importe para Cementado'), '7000')
 

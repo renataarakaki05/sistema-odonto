@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { centavos, type Cargo } from '../api/cobros'
 import { formatoPesos } from '../api/pacientes'
 import { textoDia } from '../comun/fechas'
-import { fechaCorta, totalElegido, type Eleccion } from './reglas'
+import { cargosPendientes, fechaCorta, totalElegido, type Eleccion } from './reglas'
 
 export function MensajeError({ error }: { error: string | null }) {
   if (!error) return null
@@ -77,8 +77,8 @@ export function FormularioFactura(props: { hoy: Date; enviando: boolean; alGuard
 /** Cargos con saldo para elegir a mano a cuáles va la plata y cuánto a cada uno. */
 export function ElegirCargos(props: { cargos: Cargo[]; disponible: number; eleccion: Eleccion; alCambiar: (e: Eleccion) => void }) {
   const { cargos, disponible, eleccion } = props
-  // El más viejo primero: es el que vence antes (la cuenta los muestra al revés, el más nuevo arriba).
-  const pendientes = cargos.filter((c) => c.estado === 'Activo' && c.saldo > 0).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+  // El más viejo primero (la cuenta los muestra al revés, el más nuevo arriba).
+  const pendientes = cargosPendientes(cargos)
   if (pendientes.length === 0) return <p className="suave pequeno">No hay cargos pendientes: lo que pague queda a favor.</p>
 
   function marcar(cargo: Cargo, marcado: boolean) {

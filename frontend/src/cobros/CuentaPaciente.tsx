@@ -22,7 +22,7 @@ import { useAhora } from '../comun/useAhora'
 import { useDatos } from '../comun/useDatos'
 import { useEnvio } from '../comun/useEnvio'
 import { ElegirCargos, FormularioFactura, FormularioMotivo, MensajeError } from './comunes'
-import { aplicacionesDe, fechaCorta, fechaYHora, problemaDeEleccion, type Eleccion } from './reglas'
+import { aplicacionesDe, fechaCorta, fechaYHora, problemaDeEleccion, repartir, type Eleccion } from './reglas'
 
 type Panel = 'cargo' | 'pago' | null
 
@@ -162,10 +162,13 @@ function FormularioPago(props: { cuenta: Cuenta; alGuardar: () => void; alVolver
   const [importe, setImporte] = useState('')
   const [metodo, setMetodo] = useState('Efectivo')
   const [observaciones, setObservaciones] = useState('')
-  const [eleccion, setEleccion] = useState<Eleccion>({})
+  // Mientras no se toquen las casillas, lo recibido se reparte solo entre las deudas más viejas
+  // (decisión del cliente, 3/12/2026). Recepción lo puede cambiar a mano antes de guardar.
+  const [eleccionManual, setEleccionManual] = useState<Eleccion | null>(null)
   const envio = useEnvio()
 
   const monto = leerImporte(importe)
+  const eleccion = eleccionManual ?? (monto > 0 ? repartir(props.cuenta.cargos, monto) : {})
   const problema = monto > 0 ? problemaDeEleccion(eleccion, props.cuenta.cargos, monto) : null
 
   async function enviar(e: FormEvent) {
@@ -203,7 +206,7 @@ function FormularioPago(props: { cuenta: Cuenta; alGuardar: () => void; alVolver
           <input value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={500} />
         </label>
       </div>
-      <ElegirCargos cargos={props.cuenta.cargos} disponible={monto > 0 ? monto : NaN} eleccion={eleccion} alCambiar={setEleccion} />
+      <ElegirCargos cargos={props.cuenta.cargos} disponible={monto > 0 ? monto : NaN} eleccion={eleccion} alCambiar={setEleccionManual} />
       <div className="acciones">
         <button type="submit" disabled={envio.enviando || !(monto > 0) || problema !== null}>
           Guardar pago

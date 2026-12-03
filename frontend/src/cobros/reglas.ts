@@ -30,7 +30,24 @@ export function problemaDeEleccion(eleccion: Eleccion, cargos: Cargo[], disponib
   return null
 }
 
-export const totalElegido = (eleccion: Eleccion) =>
+/** Cargos que todavía se deben, el más viejo primero: es el que vence antes. */
+export const cargosPendientes = (cargos: Cargo[]) =>
+  cargos.filter((c) => c.estado === 'Activo' && c.saldo > 0).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+
+/** Reparte lo pagado entre los cargos pendientes, del más viejo al más nuevo; lo que sobra queda a favor. */
+export function repartir(cargos: Cargo[], disponible: number): Eleccion {
+  const eleccion: Eleccion = {}
+  let queda = disponible
+  for (const c of cargosPendientes(cargos)) {
+    if (!(queda > 0)) break
+    const importe = Math.min(c.saldo, queda)
+    eleccion[c.id] = String(importe)
+    queda = centavos(queda - importe)
+  }
+  return eleccion
+}
+
+export const totalElegido =(eleccion: Eleccion) =>
   centavos(Object.values(eleccion).reduce((suma, texto) => suma + (leerImporte(texto) || 0), 0))
 
 export const aplicacionesDe = (eleccion: Eleccion) =>

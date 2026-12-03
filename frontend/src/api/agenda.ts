@@ -25,6 +25,8 @@ export type Turno = {
   motivoCancelacion: string | null
   cantidadAlertas: number
   deudaVencida: boolean
+  /** La consulta anotada para este turno, si ya la hay. */
+  idConsulta: number | null
 }
 
 export type Agenda = { desde: string; hasta: string; disponibilidades: Disponibilidad[]; turnos: Turno[] }

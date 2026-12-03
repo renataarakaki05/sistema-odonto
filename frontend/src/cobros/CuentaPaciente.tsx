@@ -30,8 +30,8 @@ type Panel = 'cargo' | 'pago' | null
  * Cuenta del paciente en su ficha: lo que debe (cargos), lo que pagó y a qué cargos se aplicó cada pago.
  * Recepción elige a mano a qué cargos va cada pago; lo que no se aplica queda a favor.
  */
-export function CuentaPaciente({ idPaciente, alCambiar }: { idPaciente: number; alCambiar: () => void }) {
-  const [estado, recargar] = useDatos(() => obtenerCuenta(idPaciente), [idPaciente])
+export function CuentaPaciente({ idPaciente, version = 0, alCambiar }: { idPaciente: number; version?: number; alCambiar: () => void }) {
+  const [estado] = useDatos(() => obtenerCuenta(idPaciente), [idPaciente, version])
   const [panel, setPanel] = useState<Panel>(null)
   const ahora = useAhora()
 
@@ -52,8 +52,7 @@ export function CuentaPaciente({ idPaciente, alCambiar }: { idPaciente: number; 
   const cuenta = estado.datos
   const cambio = () => {
     setPanel(null)
-    recargar()
-    alCambiar() // la ficha muestra la deuda arriba
+    alCambiar() // la ficha sube la versión: se recarga esta cuenta, la historia y la deuda de arriba
   }
 
   return (

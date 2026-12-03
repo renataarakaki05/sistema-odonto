@@ -57,7 +57,7 @@ public class Cargo
 
     private Cargo() { } // EF Core
 
-    public static Cargo Crear(int idPaciente, string descripcion, decimal importe, DateTime fecha, int idUsuario)
+    public static Cargo Crear(int idPaciente, string descripcion, decimal importe, DateTime fecha, int idUsuario, int? idConsulta = null)
     {
         var texto = descripcion?.Trim() ?? "";
         new Validador()
@@ -73,6 +73,7 @@ public class Cargo
             Importe = importe,
             FechaCargo = fecha,
             IdUsuarioCreador = idUsuario,
+            IdConsulta = idConsulta,
         };
     }
 

@@ -7,5 +7,5 @@ BEGIN
     INSERT INTO Usuario (Nombre, Email, ContrasenaHash, Rol)
     VALUES ('Usuario Prueba', 'prueba@ejemplo.com', 'HASH_FICTICIO_NO_USAR', 'Odontologa');
     INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Ficticio', '00000000');
-    INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta) VALUES (1, 1, '2026-10-10 10:00');
+    INSERT INTO Consulta (IdPaciente, IdOdontologa, IdUsuarioRegistro, FechaHoraConsulta) VALUES (1, 1, 1, '2026-10-10 10:00');
 END

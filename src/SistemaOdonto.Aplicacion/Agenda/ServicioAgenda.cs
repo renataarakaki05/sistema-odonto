@@ -11,7 +11,7 @@ public sealed record TurnoDto(
     int Id, int IdPaciente, string Paciente, string? Telefono, int IdOdontologa,
     DateTime Inicio, DateTime Fin, string EstadoTurno, string EstadoAsistencia, DateTime? HoraLlegada,
     bool AtencionConfirmada, bool EsSobreturno, bool TieneConflictoHorario,
-    string? Observaciones, string? MotivoCancelacion, int CantidadAlertas, bool DeudaVencida);
+    string? Observaciones, string? MotivoCancelacion, int CantidadAlertas, bool DeudaVencida, int? IdConsulta);
 
 public sealed record AgendaDto(DateOnly Desde, DateOnly Hasta, IReadOnlyList<DisponibilidadDto> Disponibilidades, IReadOnlyList<TurnoDto> Turnos);
 

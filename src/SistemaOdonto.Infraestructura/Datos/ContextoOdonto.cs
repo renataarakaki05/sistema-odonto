@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaOdonto.Dominio.Agenda;
 using SistemaOdonto.Dominio.Cobros;
+using SistemaOdonto.Dominio.Consultas;
 using SistemaOdonto.Dominio.Pacientes;
 using SistemaOdonto.Dominio.Usuarios;
 
@@ -65,6 +66,7 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
     public DbSet<Cargo> Cargos => Set<Cargo>();
     public DbSet<Pago> Pagos => Set<Pago>();
     public DbSet<ContactoDeuda> ContactosDeuda => Set<ContactoDeuda>();
+    public DbSet<Consulta> Consultas => Set<Consulta>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -222,6 +224,37 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
             e.HasNoKey();
             e.ToView("vw_AlertaDeuda");
             e.Property(v => v.DeudaVencida).HasPrecision(12, 2);
+        });
+
+        modelo.Entity<Consulta>(e =>
+        {
+            e.ToTable("Consulta", t =>
+            {
+                t.HasTrigger("TR_Consulta_Validar");
+                t.HasTrigger("TR_Consulta_ProtegerHistoria");
+            });
+            e.HasKey(c => c.IdConsulta);
+            e.Property(c => c.Motivo).HasMaxLength(500);
+            e.Property(c => c.ObservacionesProximoControl).HasMaxLength(500);
+            e.Property(c => c.MotivoSinCargo).HasMaxLength(200);
+            e.HasMany(c => c.Trabajos).WithOne().HasForeignKey(t => t.IdConsulta);
+            e.Navigation(c => c.Trabajos).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.HasMany(c => c.Aclaraciones).WithOne().HasForeignKey(a => a.IdConsulta);
+            e.Navigation(c => c.Aclaraciones).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelo.Entity<Procedimiento>(e =>
+        {
+            e.ToTable("Procedimiento", t => t.HasTrigger("TR_Procedimiento_ProtegerHistoria"));
+            e.HasKey(p => p.IdProcedimiento);
+            e.Property(p => p.Descripcion).HasMaxLength(300);
+        });
+
+        modelo.Entity<ConsultaAclaracion>(e =>
+        {
+            e.ToTable("ConsultaAclaracion");
+            e.HasKey(a => a.IdAclaracion);
+            e.Property(a => a.Texto).HasMaxLength(1000);
         });
     }
 }

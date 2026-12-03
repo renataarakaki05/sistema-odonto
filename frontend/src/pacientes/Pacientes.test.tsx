@@ -3,7 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AplicacionConSesion } from '../App'
-import { json, problema, simularApi } from '../pruebas/apiSimulada'
+import { json, problema, simularApi as simularSinFicha, type Ruta } from '../pruebas/apiSimulada'
+
+/** La ficha también pide la historia clínica y la cuenta; en estas pruebas van vacías. */
+const simularApi = (rutas: Record<string, Ruta>) =>
+  simularSinFicha({
+    'GET /api/pacientes/7/consultas': () => json([]),
+    'GET /api/pacientes/7/cuenta': () => json({ idPaciente: 7, paciente: 'Gómez, Lucía', deuda: 0, deudaVencida: 0, saldoAFavor: 0, cargos: [], pagos: [], contactos: [] }),
+    ...rutas,
+  })
 
 const ana = { id: 1, nombre: 'Ana', rol: 'Recepcionista' as const }
 const catalogos = { obrasSociales: ['OSDE', 'Swiss Medical', 'Galeno', 'Medifé'], tiposAntecedente: [] }

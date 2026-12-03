@@ -28,6 +28,7 @@ const turno = (cambios: Partial<Turno> = {}): Turno => ({
   motivoCancelacion: null,
   cantidadAlertas: 1,
   deudaVencida: false,
+  idConsulta: null,
   ...cambios,
 })
 

@@ -120,9 +120,17 @@ Ambas usuarias cobran. Todo se hace desde la **cuenta** en la ficha del paciente
 - **Contactos por la deuda:** llamados, mails o charlas con el resultado ("Paga el jueves"); el último se ve en la lista de deudores.
 - Los importes los vuelve a controlar la base (un pago no se aplica por más de lo que vale ni un cargo recibe más de lo que debe), así dos cobros simultáneos no dejan saldos negativos.
 
+## Consultas (historia clínica)
+
+La odontóloga anota la consulta desde el turno: cuando el paciente llegó, la tarjeta del turno muestra **"Anotar consulta"** y abre la ficha con el formulario. Guardarla marca el turno como atendido. También se puede anotar una consulta sin turno desde "Nueva consulta" en la ficha.
+
+- **Qué se anota:** motivo, trabajos realizados (uno por renglón), evolución y próximo control (fecha y nota). Hace falta al menos un trabajo o la evolución. Un turno tiene una sola consulta.
+- **Correcciones:** la consulta se puede corregir **hasta el final del día en que se anotó**. Después queda fija y solo se le agregan **aclaraciones** con fecha y autora (decisión del cliente). La base lo controla con triggers (errores 50023 y 50024, migración 13), así que tampoco se puede cambiar por fuera de la aplicación; las aclaraciones no se modifican.
+- **Cobro:** recepción genera el cargo **desde la consulta** (concepto sugerido: los trabajos; el importe lo pone ella) o marca que **no se cobra**, con motivo. Las consultas pendientes aparecen en "Cobros y deudas" → "Consultas sin cobrar". El cargo queda unido a la consulta y lleva su fecha.
+
 ## Pendiente antes de publicar en Azure
 
-- **Hora:** Azure SQL Database trabaja siempre en UTC. Las vistas y valores por defecto de la base que usan `SYSDATETIME()`/`GETDATE()` (por ejemplo, los días de deuda, o qué turnos son "futuros" al quitar un horario) darían 3 horas de diferencia. La aplicación ya manda la hora argentina en lo nuevo; falta revisar la base.
+- **Hora:** Azure SQL Database trabaja siempre en UTC. Las vistas y valores por defecto de la base que usan `SYSDATETIME()`/`GETDATE()` (por ejemplo, los días de deuda, qué turnos son "futuros" al quitar un horario, o hasta cuándo se puede corregir una consulta del día) darían 3 horas de diferencia. La aplicación ya manda la hora argentina en lo nuevo; falta revisar la base.
 - **Claves de Data Protection** en un lugar persistente (ver arriba).
 - **Rutas del frontend:** al recargar `/pacientes/7`, el servidor tiene que devolver `index.html` (`MapFallbackToFile`).
 - **IP real detrás del proxy** de App Service (`ForwardedHeaders`) para que el límite de intentos por IP funcione.

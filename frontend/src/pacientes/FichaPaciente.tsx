@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { ErrorApi } from '../api/cliente'
 import {
   agregarAntecedente,
@@ -11,6 +11,7 @@ import {
   type PacienteDetalle,
 } from '../api/pacientes'
 import { CuentaPaciente } from '../cobros/CuentaPaciente'
+import { HistoriaClinica } from '../consultas/HistoriaClinica'
 import { useDatos } from '../comun/useDatos'
 
 function edad(fechaNacimiento: string, hoy = new Date()) {
@@ -24,7 +25,15 @@ const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR')
 
 export function FichaPaciente() {
   const idPaciente = Number(useParams().id)
+  const [consulta] = useSearchParams()
+  const idTurno = consulta.get('consultaTurno') ? Number(consulta.get('consultaTurno')) : null
   const [estado, recargar] = useDatos(() => obtenerPaciente(idPaciente), [idPaciente])
+  // Un cambio en la historia (un cargo generado) o en la cuenta refresca las dos y la deuda de arriba.
+  const [version, setVersion] = useState(0)
+  const huboCambios = () => {
+    recargar()
+    setVersion((v) => v + 1)
+  }
 
   if (estado.tipo === 'cargando') return <p className="suave seccion">Cargando…</p>
   if (estado.tipo === 'error')
@@ -88,7 +97,8 @@ export function FichaPaciente() {
       </dl>
 
       <Antecedentes paciente={p} alCambiar={recargar} />
-      <CuentaPaciente idPaciente={p.id} alCambiar={recargar} />
+      <HistoriaClinica idPaciente={p.id} idTurno={idTurno} version={version} alCambiar={huboCambios} />
+      <CuentaPaciente idPaciente={p.id} version={version} alCambiar={huboCambios} />
     </section>
   )
 }

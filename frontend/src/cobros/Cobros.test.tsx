@@ -4,7 +4,11 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AplicacionConSesion } from '../App'
 import type { Cargo, Cuenta, Pago } from '../api/cobros'
-import { json, problema, simularApi } from '../pruebas/apiSimulada'
+import { json, problema, simularApi as simularSinHistoria, type Ruta } from '../pruebas/apiSimulada'
+
+/** La ficha también pide la historia clínica; en estas pruebas no importa y va vacía. */
+const simularApi = (rutas: Record<string, Ruta>) =>
+  simularSinHistoria({ 'GET /api/pacientes/7/consultas': () => json([]), 'GET /api/consultas/sin-cobrar': () => json([]), ...rutas })
 
 const ana = { id: 1, nombre: 'Ana', rol: 'Recepcionista' as const }
 const sinContenido = () => new Response(null, { status: 204 })

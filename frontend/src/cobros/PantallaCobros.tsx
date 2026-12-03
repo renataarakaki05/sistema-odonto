@@ -5,24 +5,118 @@ import { formatoPesos } from '../api/pacientes'
 import { useAhora } from '../comun/useAhora'
 import { useDatos } from '../comun/useDatos'
 import { useEnvio } from '../comun/useEnvio'
-import { FormularioFactura, MensajeError } from './comunes'
+import { generarCargo, marcarSinCargo, obtenerSinCobrar, type ConsultaSinCobrar } from '../api/consultas'
+import { FormularioCargoConsulta } from '../consultas/HistoriaClinica'
+import { FormularioFactura, FormularioMotivo, MensajeError } from './comunes'
 import { fechaCorta, fechaYHora } from './reglas'
 
 /** Quién debe (la deuda más vieja primero) y qué transferencias falta facturar. Los cobros se hacen desde la ficha. */
 export function PantallaCobros() {
+  // Generar el cargo de una consulta cambia quién debe: la lista de deudores se recarga con cada cambio.
+  const [version, setVersion] = useState(0)
+
   return (
     <section className="seccion">
       <div className="barra">
         <h2>Cobros y deudas</h2>
       </div>
-      <Deudores />
+      <ConsultasSinCobrar alCambiar={() => setVersion((v) => v + 1)} />
+      <Deudores version={version} />
       <Transferencias />
     </section>
   )
 }
 
-function Deudores() {
-  const [estado] = useDatos(obtenerDeudores, [])
+/** Consultas atendidas a las que recepción todavía no les generó el cargo ni marcó que no se cobran. */
+function ConsultasSinCobrar({ alCambiar }: { alCambiar: () => void }) {
+  const [estado, recargar] = useDatos(obtenerSinCobrar, [])
+  const cambio = () => {
+    recargar()
+    alCambiar()
+  }
+
+  return (
+    <section className="bloque" aria-label="Consultas sin cobrar">
+      <h3>Consultas sin cobrar</h3>
+      {estado.tipo === 'cargando' && <p className="suave">Cargando…</p>}
+      {estado.tipo === 'error' && (
+        <p className="error" role="alert">
+          {estado.mensaje}
+        </p>
+      )}
+      {estado.tipo === 'listo' &&
+        (estado.datos.length === 0 ? (
+          <p className="suave">No hay consultas pendientes de cobro.</p>
+        ) : (
+          <ul className="movimientos">
+            {estado.datos.map((c) => (
+              <ItemSinCobrar key={c.idConsulta} consulta={c} alCambiar={cambio} />
+            ))}
+          </ul>
+        ))}
+    </section>
+  )
+}
+
+function ItemSinCobrar({ consulta: c, alCambiar }: { consulta: ConsultaSinCobrar; alCambiar: () => void }) {
+  const [modo, setModo] = useState<'ver' | 'cargo' | 'sin-cargo'>('ver')
+  const envio = useEnvio()
+
+  async function hacer(accion: () => Promise<unknown>) {
+    if (await envio.ejecutar(accion)) {
+      setModo('ver')
+      alCambiar()
+    }
+  }
+  const volver = () => {
+    setModo('ver')
+    envio.limpiarError()
+  }
+
+  return (
+    <li className="movimiento">
+      <div className="movimiento__linea">
+        <span className="suave">{fechaYHora(c.fecha)}</span>
+        <Link className="movimiento__concepto" to={`/pacientes/${c.idPaciente}`}>
+          {c.paciente}
+        </Link>
+      </div>
+      <div className="pequeno">{c.concepto}</div>
+      {modo === 'ver' && (
+        <div className="acciones">
+          <button type="button" className="boton--chico boton--principal" onClick={() => setModo('cargo')} aria-label={`Generar cargo para ${c.paciente}`}>
+            Generar cargo
+          </button>
+          <button type="button" className="boton--chico" onClick={() => setModo('sin-cargo')} aria-label={`No se cobra a ${c.paciente}`}>
+            No se cobra
+          </button>
+        </div>
+      )}
+      {modo === 'cargo' && (
+        <FormularioCargoConsulta
+          concepto={c.concepto}
+          enviando={envio.enviando}
+          alGuardar={(descripcion, importe) => hacer(() => generarCargo(c.idPaciente, c.idConsulta, descripcion, importe))}
+          alVolver={volver}
+        />
+      )}
+      {modo === 'sin-cargo' && (
+        <FormularioMotivo
+          etiqueta="Por qué no se cobra"
+          textoBoton="Confirmar"
+          nombreAccesible="Confirmar que no se cobra"
+          enviando={envio.enviando}
+          alConfirmar={(motivo) => hacer(() => marcarSinCargo(c.idPaciente, c.idConsulta, motivo))}
+          alVolver={volver}
+        />
+      )}
+      <MensajeError error={envio.error} />
+    </li>
+  )
+}
+
+function Deudores({ version }: { version: number }) {
+  const [estado] = useDatos(obtenerDeudores, [version])
 
   return (
     <section className="bloque" aria-label="Deudores">

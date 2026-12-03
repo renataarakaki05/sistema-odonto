@@ -792,3 +792,39 @@ button:disabled {
 .fila--alerta td {
   background: #fff5f5;
 }
+
+/* ---------- Historia clínica ---------- */
+
+.formulario textarea {
+  width: 100%;
+  resize: vertical;
+  color: var(--texto);
+}
+
+.trabajos {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.consulta__texto {
+  white-space: pre-wrap;
+}
+
+.aclaracion {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--acento);
+  background: var(--fondo);
+  overflow-wrap: anywhere;
+}
+
+.boton.boton--chico {
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+}
+
+.boton.boton--principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #fff;
+}

@@ -15,6 +15,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 - **Obras sociales:** tarifas y condiciones según la cobertura (OSDE, Swiss Medical, Galeno, Medifé).
 - **Usuarios:** permisos por rol (odontóloga / recepcionista) y auditoría.
 - **Cobros y deudas (hecho):** cuenta en la ficha con cargos y pagos, reparto manual de cada pago entre cargos con saldo a favor, anulación con motivo, deudores con deuda vencida, contactos de cobranza y transferencias pendientes de factura.
+- **Consultas (hecho):** se anotan desde el turno al que el paciente llegó (motivo, trabajos, evolución y próximo control), se corrigen solo el mismo día y después reciben aclaraciones; recepción genera el cargo desde la consulta o marca que no se cobra.
 - **Agenda (hecho):** semana con horarios libres, horarios de atención y bloqueos, turnos y sobreturnos, reprogramar, cancelar con motivo, llegada y confirmación de la atención.
 - **Pacientes (hecho):** búsqueda sin acentos, alta y edición con validaciones, antecedentes con alertas destacadas y deuda visible en la ficha.
 - **Ingreso seguro (hecho):** contraseña + código de una app de autenticación, bloqueo por intentos fallidos, sesión en cookie protegida.
@@ -47,7 +48,7 @@ frontend/                        Aplicación web (React + TypeScript)
 base-de-datos/
   01_esquema_actual.sql   Esquema completo y vigente: 23 tablas, restricciones y triggers
   NN_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
-  pruebas/                139 pruebas: turnos, disponibilidad, pagos, deudas, consultas, permisos, auditoría y odontograma (no dejan datos)
+  pruebas/                160 pruebas: turnos, disponibilidad, pagos, deudas, consultas, historia clínica, permisos, auditoría y odontograma (no dejan datos)
   mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes

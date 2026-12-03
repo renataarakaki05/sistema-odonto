@@ -81,8 +81,19 @@ export function TarjetaTurno({ turno: t, ahora, alCambiar }: { turno: Turno; aho
               )}
             </>
           )}
+          {llego && t.idConsulta === null && (
+            // Anotar la consulta también confirma la atención.
+            <Link className="boton boton--chico boton--principal" to={`/pacientes/${t.idPaciente}?consultaTurno=${t.id}`}>
+              Anotar consulta
+            </Link>
+          )}
+          {t.idConsulta !== null && (
+            <Link className="boton boton--chico" to={`/pacientes/${t.idPaciente}`}>
+              Ver consulta
+            </Link>
+          )}
           {llego && !t.atencionConfirmada && (
-            <button type="button" className="boton--chico boton--principal" disabled={enviando} onClick={() => hacer(() => confirmarAtencion(t.id))}>
+            <button type="button" className="boton--chico" disabled={enviando} onClick={() => hacer(() => confirmarAtencion(t.id))}>
               Confirmar atención
             </button>
           )}

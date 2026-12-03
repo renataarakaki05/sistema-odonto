@@ -32,6 +32,7 @@ public static class DependencyInjection
         servicios.AddScoped<Aplicacion.Pacientes.IRepositorioPacientes, Pacientes.RepositorioPacientes>();
         servicios.AddScoped<Aplicacion.Agenda.IRepositorioAgenda, Agenda.RepositorioAgenda>();
         servicios.AddScoped<Aplicacion.Cobros.IRepositorioCobros, Cobros.RepositorioCobros>();
+        servicios.AddScoped<Aplicacion.Consultas.IRepositorioConsultas, Consultas.RepositorioConsultas>();
         servicios.AddSingleton<IHasheadorContrasenas, HasheadorContrasenas>();
         servicios.AddSingleton<IProtectorSecretos, ProtectorSecretos>();
         return servicios;

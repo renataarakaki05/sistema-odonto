@@ -47,7 +47,8 @@ public sealed class RepositorioAgenda(ContextoOdonto contexto) : IRepositorioAge
                 t.ConsultaRealizada == true, t.EsSobreturno, t.TieneConflictoHorario,
                 t.Observaciones, t.MotivoCancelacion,
                 p.Antecedentes.Count(a => a.FechaBaja == null && a.EsAlerta),
-                contexto.AlertasDeuda.Any(a => a.IdPaciente == p.IdPaciente))
+                contexto.AlertasDeuda.Any(a => a.IdPaciente == p.IdPaciente),
+                contexto.Consultas.Where(c => c.IdTurno == t.IdTurno).Select(c => (int?)c.IdConsulta).FirstOrDefault())
         ).ToListAsync(ct);
     }
 

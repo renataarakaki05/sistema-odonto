@@ -2,7 +2,7 @@
 
 Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y una recepcionista) que reemplaza las fichas en papel y la agenda en Google Calendar. Centraliza pacientes, historia clínica, cuestionarios médicos, turnos, consultas, procedimientos, cobros, deudas y comprobantes.
 
-> Proyecto en desarrollo. La base de datos está construida y probada; el backend (ASP.NET Core) está en su estructura inicial y el frontend (React + TypeScript) viene después. Se va a publicar en Azure.
+> Proyecto en desarrollo. La base de datos está construida y probada; el backend (ASP.NET Core) y el frontend (React + TypeScript) están en su estructura inicial. Se va a publicar en Azure.
 
 ## Funcionalidades previstas
 
@@ -18,6 +18,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 ## Tecnologías
 
 - Backend: C# / ASP.NET Core (.NET 10), en capas: Api, Aplicación, Dominio, Infraestructura
+- Frontend: React + TypeScript (Vite), pruebas con Vitest y Testing Library
 - Migraciones: DbUp, con los mismos scripts numerados de `base-de-datos/`
 - CI: GitHub Actions compila, corre las pruebas .NET y crea la base en un contenedor de SQL Server para correr las pruebas SQL
 - SQL Server Express + SQL Server Management Studio
@@ -36,6 +37,7 @@ src/
   SistemaOdonto.Migrador         Crea la base o aplica las migraciones pendientes (DbUp)
 tests/
   SistemaOdonto.Pruebas          Pruebas .NET (xUnit)
+frontend/                        Aplicación web (React + TypeScript)
 .github/workflows/ci.yml         Integración continua
 base-de-datos/
   01_esquema_actual.sql   Esquema completo y vigente: 23 tablas, restricciones y triggers
@@ -47,6 +49,15 @@ docs/
   resultados-pruebas.md   Qué controla hoy la base y qué falta
   operacion.md            Backups, permisos de la aplicación y cómo se cambia el esquema
 ```
+
+## Cómo levantar la aplicación
+
+```powershell
+dotnet run --project src/SistemaOdonto.Api --launch-profile http   # API en http://localhost:5264
+cd frontend; npm install; npm run dev                                # http://localhost:5173
+```
+
+En desarrollo, Vite redirige `/api` a la API, así que ambos se ven como un mismo sitio.
 
 ## Cómo crear la base
 

@@ -12,6 +12,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 // Para el monitoreo de Azure App Service: responde si la API está levantada.
-app.MapGet("/salud", () => Results.Ok(new { estado = "ok" }));
+app.MapGet("/api/salud", () => Results.Ok(new { estado = "ok" }));
 
 app.Run();

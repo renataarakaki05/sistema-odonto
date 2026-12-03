@@ -11,7 +11,7 @@
   Cada prueba corre dentro de una transacción que se deshace (ROLLBACK).
   Mismo formato que 01_prueba_turnos.sql.
 
-  Requisito: que exista el usuario 1 con rol Odontologa, el paciente 1
+  Requisito: que exista el usuario 1 con rol Odontologa (el paciente de prueba lo crea el script)
   y la consulta 1.
 */
 USE SistemaOdontologico;
@@ -30,6 +30,13 @@ DECLARE @IdDisp INT, @IdBloqueo INT, @IdTurno INT, @IdTurno2 INT;
 
 EXEC sp_set_session_context 'IdUsuario', 1;
 
+-- Paciente propio de las pruebas: así no se usa ningún paciente real
+-- (con la migración 08, un paciente real con deuda vencida no puede recibir turnos).
+DECLARE @P INT;
+DELETE FROM Paciente WHERE DNI = 'PRUEBA-SUITE';  -- por si quedó de una corrida cortada
+INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-SUITE');
+SET @P = SCOPE_IDENTITY();
+
 -- Todas las pruebas usan una fecha futura sin datos reales:
 -- disponibilidad del lunes 7/1/2030 de 09:00 a 13:00.
 
@@ -42,10 +49,10 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:30', '2030-01-07 11:00');
+    VALUES (@P, 1, '2030-01-07 10:30', '2030-01-07 11:00');
     SET @IdTurno2 = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -89,7 +96,7 @@ BEGIN TRY
     SET @IdDisp = SCOPE_IDENTITY();
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     DELETE FROM Disponibilidad WHERE IdDisponibilidad = @IdDisp;
@@ -116,10 +123,10 @@ BEGIN TRY
     SET @IdDisp = SCOPE_IDENTITY();
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 12:00', '2030-01-07 12:30');
+    VALUES (@P, 1, '2030-01-07 12:00', '2030-01-07 12:30');
     SET @IdTurno2 = SCOPE_IDENTITY();
 
     UPDATE Disponibilidad SET FechaHoraFin = '2030-01-07 12:00' WHERE IdDisponibilidad = @IdDisp;
@@ -148,7 +155,7 @@ BEGIN TRY
     SET @IdDisp = SCOPE_IDENTITY();
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     UPDATE Disponibilidad SET FechaHoraFin = '2030-01-07 12:00' WHERE IdDisponibilidad = @IdDisp;
@@ -179,7 +186,7 @@ BEGIN TRY
     SET @IdDisp = SCOPE_IDENTITY();
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
     UPDATE Turno SET EstadoTurno = 'Cancelado', MotivoCancelacion = N'Prueba'
     WHERE IdTurno = @IdTurno;
@@ -208,7 +215,7 @@ BEGIN TRY
     SET @IdDisp = SCOPE_IDENTITY();
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2020-01-06 10:00', '2020-01-06 10:30');
+    VALUES (@P, 1, '2020-01-06 10:00', '2020-01-06 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     DELETE FROM Disponibilidad WHERE IdDisponibilidad = @IdDisp;
@@ -234,7 +241,7 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -263,7 +270,7 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -299,7 +306,7 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -332,7 +339,7 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -359,7 +366,7 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -391,7 +398,7 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
     SET @IdTurno = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -422,7 +429,7 @@ BEGIN TRY
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
-    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    VALUES (@P, 1, '2030-01-07 10:00', '2030-01-07 10:30');
 
     EXEC sp_set_session_context 'IdUsuario', NULL;
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
@@ -476,5 +483,7 @@ END CATCH;
 
 ------------------------------------------------------------------
 EXEC sp_set_session_context 'IdUsuario', NULL;
+
+DELETE FROM Paciente WHERE IdPaciente = @P;
 
 SELECT Nro, Resultado, Prueba, Esperado, Obtenido FROM @R ORDER BY Nro;

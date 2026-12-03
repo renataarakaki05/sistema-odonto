@@ -28,7 +28,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 base-de-datos/
   01_esquema_actual.sql   Esquema completo y vigente: 19 tablas, restricciones y triggers
   02_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
-  pruebas/                99 pruebas: turnos, disponibilidad, pagos, deudas, consultas y permisos (no dejan datos)
+  pruebas/                107 pruebas: turnos, disponibilidad, pagos, deudas, consultas y permisos (no dejan datos)
   mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes
@@ -45,7 +45,13 @@ Los turnos se crean con el procedimiento `usp_CrearTurno`, que les da 30 minutos
 
 ```sql
 EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:00';
+
+-- Cementado de brackets (1 hora) y un sobreturno en el mismo horario
+EXEC usp_CrearTurno @IdPaciente = 2, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 11:00', @DuracionMinutos = 60;
+EXEC usp_CrearTurno @IdPaciente = 3, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 11:00', @EsSobreturno = 1;
 ```
+
+Un paciente con deuda vencida (más de 3 días) no puede recibir turnos nuevos hasta cancelarla.
 
 Las deudas se consultan con vistas, siempre calculadas a partir de cargos y pagos:
 

@@ -56,9 +56,15 @@ Add-Script $scr.EnumScript($tablas)
 $po = New-Object Microsoft.SqlServer.Management.Smo.ScriptingOptions
 $po.IncludeHeaders = $false
 
-# Vistas en orden de dependencia: saldo -> deuda -> alerta.
-foreach ($n in 'vw_SaldoCargo', 'vw_DeudaPaciente', 'vw_AlertaDeuda') { Add-Script $db.Views[$n].Script($po) }
-$otras = $db.Views | Where-Object { -not $_.IsSystemObject -and $_.Name -notin 'vw_SaldoCargo', 'vw_DeudaPaciente', 'vw_AlertaDeuda' }
+# Vistas. Las que usa algún trigger ya las incluyó el Scripter (por dependencias,
+# antes de la tabla del trigger); acá van solo las que faltan, en orden de
+# dependencia: saldo -> deuda -> alerta.
+$texto = $out -join "`n"
+function Test-Incluida([string]$nombre) { $texto -match "CREATE\s+VIEW\s+(\[dbo\]\.)?\[?$nombre\]?\s" }
+foreach ($n in 'vw_SaldoCargo', 'vw_DeudaPaciente', 'vw_AlertaDeuda') {
+    if (-not (Test-Incluida $n)) { Add-Script $db.Views[$n].Script($po) }
+}
+$otras = $db.Views | Where-Object { -not $_.IsSystemObject -and $_.Name -notin 'vw_SaldoCargo', 'vw_DeudaPaciente', 'vw_AlertaDeuda' -and -not (Test-Incluida $_.Name) }
 if ($otras) { throw "Hay vistas nuevas ($($otras.Name -join ', ')): agregarlas al orden de este script." }
 
 foreach ($p in ($db.StoredProcedures | Where-Object { -not $_.IsSystemObject })) { Add-Script $p.Script($po) }

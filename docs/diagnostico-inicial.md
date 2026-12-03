@@ -62,7 +62,8 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 
 | Regla | Estado | Comentario |
 |---|---|---|
-| Sin turnos superpuestos | ✅ | Trigger; ignora cancelados |
+| Sin turnos superpuestos | ✅ | Trigger; ignora cancelados. Desde la migración 08 se permiten sobreturnos si se marcan (`EsSobreturno`) |
+| Sin turnos nuevos con deuda vencida | ✅ | Pedido del consultorio. Migración 08: error 50019 con deuda de más de 3 días |
 | Turno y consulta son entidades distintas | ✅ | Tablas separadas |
 | Llegada separada de la confirmación de la atención | ✅ | Columnas distintas en `Turno` + CHECK coherentes |
 | Estados de asistencia Ausente / Tardanza / Presente | ✅ | Más `Pendiente` como estado inicial |
@@ -71,7 +72,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 | Firma vinculada a la consulta | ✅ | UNIQUE por consulta |
 | Cuestionarios versionados sin sobrescribir | 🟡 → ✅ | Se agregaba una fila por cada vez, pero nada impedía hacer UPDATE o DELETE de las anteriores. Resuelto en la migración 06: solo se puede cargar la firma si todavía no estaba |
 | Turno de 30 min por defecto | 🟡 → ✅ | Resuelto en la migración 04 con el procedimiento `usp_CrearTurno` |
-| Permisos por rol | 🟡 → ✅ | Resuelto en la base (migración 04): turnos y disponibilidad solo para odontólogas, y solo ellas confirman atenciones. Los permisos de pantalla se resuelven en la aplicación |
+| Permisos por rol | 🟡 → ✅ | Resuelto en la base (migración 04): turnos y disponibilidad solo para odontólogas. La confirmación de la atención quedó abierta a las dos usuarias en la migración 08, porque el consultorio respondió que "ambas pueden hacer todo". Los permisos de pantalla se resuelven en la aplicación |
 | Confirmar solo si el paciente llegó | ✅ | Agregado en la migración 04: no se confirma la atención de un paciente Ausente o sin llegada registrada |
 | Cambio de disponibilidad → notificar, no reprogramar | ❌ → ✅ | El trigger **bloqueaba** el cambio. Resuelto en la migración 02: marca el turno y avisa a recepción |
 | Consulta con odontóloga responsable y turno | ❌ → ✅ | `Consulta` no tenía `IdOdontologa` ni `IdTurno`. Agregados en la migración 06 (odontóloga obligatoria, turno opcional y como mucho una consulta por turno) |
@@ -85,7 +86,7 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 2. ~~**`Notificacion.IdConsulta` es obligatorio.**~~ Resuelto en parte (migración 02): ahora una notificación puede apuntar a un turno y dirigirse a un rol. Para las alertas de deuda todavía falta poder referirse a un paciente o a un cargo.
 3. ~~**Integridad de pagos fuera de `PagoCargo`.**~~ Resuelto (migración 03): triggers en `Cargo` y `Pago`; para anular un cargo pagado hay que desaplicar sus pagos primero. (Antes: anular un cargo con pagos aplicados, o bajar el importe de un `Pago` o `Cargo` ya aplicado, no se controlaba.)
 4. ~~**Referencias cruzadas sin validar.**~~ Resuelto (migración 06) con claves foráneas compuestas: `Foto.IdConsulta`, `Cargo.IdConsulta`, `ComprobantePago.IdPago` y el nuevo `Consulta.IdTurno` solo pueden apuntar a registros del mismo paciente.
-5. **Métodos de pago.** Solo Efectivo y Transferencia; confirmar si se usa tarjeta.
+5. ~~**Métodos de pago.**~~ Confirmado por el consultorio: solo efectivo y transferencia, como está.
 6. ~~**Alertas programadas.**~~ Resuelto (migración 05): como SQL Server Express no ejecuta trabajos del Agent, la alerta de deudas es una vista (`vw_AlertaDeuda`) que la aplicación consulta.
 
 ## 4. Verificación de los triggers

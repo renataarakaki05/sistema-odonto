@@ -1,11 +1,261 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 22:17.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 23:16.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 a 07.
+-- Incluye las migraciones 02 a 08.
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;
 GO
 USE SistemaOdontologico;
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Cargo](
+	[IdCargo] [int] IDENTITY(1,1) NOT NULL,
+	[IdPaciente] [int] NOT NULL,
+	[IdConsulta] [int] NULL,
+	[IdTarifa] [int] NULL,
+	[IdUsuarioCreador] [int] NOT NULL,
+	[Descripcion] [nvarchar](250) NOT NULL,
+	[Importe] [decimal](12, 2) NOT NULL,
+	[FechaCargo] [datetime2](7) NOT NULL,
+	[Estado] [varchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdCargo] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[PagoCargo](
+	[IdPagoCargo] [int] IDENTITY(1,1) NOT NULL,
+	[IdPago] [int] NOT NULL,
+	[IdCargo] [int] NOT NULL,
+	[ImporteAplicado] [decimal](12, 2) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdPagoCargo] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_PagoCargo] UNIQUE NONCLUSTERED 
+(
+	[IdPago] ASC,
+	[IdCargo] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- Saldo de cada cargo activo
+------------------------------------------------------------------
+CREATE VIEW vw_SaldoCargo
+AS
+SELECT
+    c.IdCargo,
+    c.IdPaciente,
+    c.IdConsulta,
+    c.Descripcion,
+    c.FechaCargo,
+    c.Importe,
+    ISNULL(a.TotalPagado, 0)             AS TotalPagado,
+    c.Importe - ISNULL(a.TotalPagado, 0) AS Saldo,
+    DATEDIFF(DAY, CAST(c.FechaCargo AS DATE), CAST(SYSDATETIME() AS DATE)) AS DiasDesdeCargo
+FROM Cargo c
+LEFT JOIN (
+    SELECT IdCargo, SUM(ImporteAplicado) AS TotalPagado
+    FROM PagoCargo
+    GROUP BY IdCargo
+) a ON a.IdCargo = c.IdCargo
+WHERE c.Estado = 'Activo';
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Pago](
+	[IdPago] [int] IDENTITY(1,1) NOT NULL,
+	[IdPaciente] [int] NOT NULL,
+	[IdUsuario] [int] NOT NULL,
+	[FechaHoraPago] [datetime2](7) NOT NULL,
+	[Importe] [decimal](12, 2) NOT NULL,
+	[MetodoPago] [varchar](20) NOT NULL,
+	[Observaciones] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdPago] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_Pago_Paciente] UNIQUE NONCLUSTERED 
+(
+	[IdPago] ASC,
+	[IdPaciente] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[ContactoDeuda](
+	[IdContacto] [int] IDENTITY(1,1) NOT NULL,
+	[IdPaciente] [int] NOT NULL,
+	[IdUsuario] [int] NOT NULL,
+	[FechaHora] [datetime2](7) NOT NULL,
+	[MedioContacto] [varchar](20) NOT NULL,
+	[Resultado] [nvarchar](150) NULL,
+	[Observaciones] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdContacto] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Paciente](
+	[IdPaciente] [int] IDENTITY(1,1) NOT NULL,
+	[Nombre] [varchar](100) NOT NULL,
+	[Apellido] [varchar](100) NOT NULL,
+	[DNI] [varchar](20) NOT NULL,
+	[FechaNacimiento] [date] NULL,
+	[Direccion] [varchar](200) NULL,
+	[Localidad] [varchar](100) NULL,
+	[CodigoPostal] [varchar](15) NULL,
+	[Email] [varchar](150) NULL,
+	[Telefono] [varchar](30) NULL,
+	[ObraSocial] [varchar](100) NULL,
+	[NumeroAfiliado] [varchar](50) NULL,
+	[PlanCobertura] [varchar](100) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdPaciente] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[DNI] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- Deuda de cada paciente
+------------------------------------------------------------------
+CREATE VIEW vw_DeudaPaciente
+AS
+WITH Deuda AS (
+    SELECT
+        IdPaciente,
+        COUNT(*)            AS CargosImpagos,
+        SUM(Saldo)          AS DeudaTotal,
+        MIN(FechaCargo)     AS FechaCargoMasAntiguo,
+        MAX(DiasDesdeCargo) AS DiasDeudaMasAntigua
+    FROM vw_SaldoCargo
+    WHERE Saldo > 0
+    GROUP BY IdPaciente
+),
+SaldoAFavor AS (
+    -- Plata que el paciente pagó y todavía no se aplicó a ningún cargo.
+    SELECT
+        p.IdPaciente,
+        SUM(p.Importe - ISNULL(a.TotalAplicado, 0)) AS SaldoAFavor
+    FROM Pago p
+    LEFT JOIN (
+        SELECT IdPago, SUM(ImporteAplicado) AS TotalAplicado
+        FROM PagoCargo
+        GROUP BY IdPago
+    ) a ON a.IdPago = p.IdPago
+    GROUP BY p.IdPaciente
+),
+UltimoContacto AS (
+    SELECT IdPaciente, MAX(FechaHora) AS FechaUltimoContacto
+    FROM ContactoDeuda
+    GROUP BY IdPaciente
+)
+SELECT
+    d.IdPaciente,
+    pa.Apellido,
+    pa.Nombre,
+    pa.Telefono,
+    pa.Email,
+    d.CargosImpagos,
+    d.DeudaTotal,
+    ISNULL(f.SaldoAFavor, 0) AS SaldoAFavor,
+    d.FechaCargoMasAntiguo,
+    d.DiasDeudaMasAntigua,
+    u.FechaUltimoContacto
+FROM Deuda d
+INNER JOIN Paciente pa ON pa.IdPaciente = d.IdPaciente
+LEFT JOIN SaldoAFavor f ON f.IdPaciente = d.IdPaciente
+LEFT JOIN UltimoContacto u ON u.IdPaciente = d.IdPaciente;
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- Alerta: deudas con más de 3 días
+------------------------------------------------------------------
+CREATE VIEW vw_AlertaDeuda
+AS
+SELECT
+    d.IdPaciente,
+    d.Apellido,
+    d.Nombre,
+    d.Telefono,
+    d.Email,
+    d.CargosImpagos,
+    d.DeudaTotal,
+    d.SaldoAFavor,
+    d.FechaCargoMasAntiguo,
+    d.DiasDeudaMasAntigua,
+    d.FechaUltimoContacto,
+    -- Parte de la deuda que ya pasó los 3 días (puede haber cargos más nuevos).
+    (
+        SELECT SUM(s.Saldo)
+        FROM vw_SaldoCargo s
+        WHERE s.IdPaciente = d.IdPaciente
+          AND s.Saldo > 0
+          AND s.DiasDesdeCargo > 3
+    ) AS DeudaVencida
+FROM vw_DeudaPaciente d
+WHERE d.DiasDeudaMasAntigua > 3;
 GO
 
 SET ANSI_NULLS ON
@@ -172,27 +422,6 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE TABLE [dbo].[ContactoDeuda](
-	[IdContacto] [int] IDENTITY(1,1) NOT NULL,
-	[IdPaciente] [int] NOT NULL,
-	[IdUsuario] [int] NOT NULL,
-	[FechaHora] [datetime2](7) NOT NULL,
-	[MedioContacto] [varchar](20) NOT NULL,
-	[Resultado] [nvarchar](150) NULL,
-	[Observaciones] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdContacto] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
 CREATE TABLE [dbo].[ComprobantePago](
 	[IdComprobante] [int] IDENTITY(1,1) NOT NULL,
 	[IdPaciente] [int] NOT NULL,
@@ -216,37 +445,6 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE TABLE [dbo].[Paciente](
-	[IdPaciente] [int] IDENTITY(1,1) NOT NULL,
-	[Nombre] [varchar](100) NOT NULL,
-	[Apellido] [varchar](100) NOT NULL,
-	[DNI] [varchar](20) NOT NULL,
-	[FechaNacimiento] [date] NULL,
-	[Direccion] [varchar](200) NULL,
-	[Localidad] [varchar](100) NULL,
-	[CodigoPostal] [varchar](15) NULL,
-	[Email] [varchar](150) NULL,
-	[Telefono] [varchar](30) NULL,
-	[ObraSocial] [varchar](100) NULL,
-	[NumeroAfiliado] [varchar](50) NULL,
-	[PlanCobertura] [varchar](100) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdPaciente] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
-UNIQUE NONCLUSTERED 
-(
-	[DNI] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
 CREATE TABLE [dbo].[VersionFormularioMedico](
 	[IdVersionFormulario] [int] IDENTITY(1,1) NOT NULL,
 	[NumeroVersion] [int] NOT NULL,
@@ -260,78 +458,6 @@ PRIMARY KEY CLUSTERED
 UNIQUE NONCLUSTERED 
 (
 	[NumeroVersion] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[PagoCargo](
-	[IdPagoCargo] [int] IDENTITY(1,1) NOT NULL,
-	[IdPago] [int] NOT NULL,
-	[IdCargo] [int] NOT NULL,
-	[ImporteAplicado] [decimal](12, 2) NOT NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdPagoCargo] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
- CONSTRAINT [UQ_PagoCargo] UNIQUE NONCLUSTERED 
-(
-	[IdPago] ASC,
-	[IdCargo] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[Pago](
-	[IdPago] [int] IDENTITY(1,1) NOT NULL,
-	[IdPaciente] [int] NOT NULL,
-	[IdUsuario] [int] NOT NULL,
-	[FechaHoraPago] [datetime2](7) NOT NULL,
-	[Importe] [decimal](12, 2) NOT NULL,
-	[MetodoPago] [varchar](20) NOT NULL,
-	[Observaciones] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdPago] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
- CONSTRAINT [UQ_Pago_Paciente] UNIQUE NONCLUSTERED 
-(
-	[IdPago] ASC,
-	[IdPaciente] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[Cargo](
-	[IdCargo] [int] IDENTITY(1,1) NOT NULL,
-	[IdPaciente] [int] NOT NULL,
-	[IdConsulta] [int] NULL,
-	[IdTarifa] [int] NULL,
-	[IdUsuarioCreador] [int] NOT NULL,
-	[Descripcion] [nvarchar](250) NOT NULL,
-	[Importe] [decimal](12, 2) NOT NULL,
-	[FechaCargo] [datetime2](7) NOT NULL,
-	[Estado] [varchar](20) NOT NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdCargo] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
@@ -382,6 +508,7 @@ CREATE TABLE [dbo].[Turno](
 	[TieneConflictoHorario] [bit] NOT NULL,
 	[Observaciones] [nvarchar](500) NULL,
 	[MotivoCancelacion] [nvarchar](500) NULL,
+	[EsSobreturno] [bit] NOT NULL,
 PRIMARY KEY CLUSTERED 
 (
 	[IdTurno] ASC
@@ -546,6 +673,9 @@ ALTER TABLE [dbo].[Turno] ADD  DEFAULT ('Pendiente') FOR [EstadoAsistencia]
 GO
 
 ALTER TABLE [dbo].[Turno] ADD  DEFAULT ((0)) FOR [TieneConflictoHorario]
+GO
+
+ALTER TABLE [dbo].[Turno] ADD  CONSTRAINT [DF_Turno_EsSobreturno]  DEFAULT ((0)) FOR [EsSobreturno]
 GO
 
 ALTER TABLE [dbo].[Disponibilidad] ADD  DEFAULT ('Disponible') FOR [Estado]
@@ -1207,13 +1337,14 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 
-CREATE TRIGGER TR_Turno_EvitarSuperposicion
+CREATE   TRIGGER TR_Turno_EvitarSuperposicion
 ON Turno
 AFTER INSERT, UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- Solo chocan dos turnos comunes. Un sobreturno puede compartir horario.
     IF EXISTS (
         SELECT 1
         FROM inserted i
@@ -1222,12 +1353,14 @@ BEGIN
             AND t.IdTurno <> i.IdTurno
             AND t.EstadoTurno = 'Reservado'
             AND i.EstadoTurno = 'Reservado'
+            AND t.EsSobreturno = 0
+            AND i.EsSobreturno = 0
             AND i.FechaHoraInicio < t.FechaHoraFin
             AND i.FechaHoraFin > t.FechaHoraInicio
     )
     BEGIN
         THROW 50004,
-            'La odontologa ya tiene un turno reservado en ese horario.',
+            'La odontologa ya tiene un turno reservado en ese horario. Si es un sobreturno, hay que marcarlo como tal.',
             1;
     END;
 END;
@@ -1403,6 +1536,46 @@ GO
 
 
 ------------------------------------------------------------------
+-- 2. Sin turnos nuevos con deuda vencida
+------------------------------------------------------------------
+CREATE TRIGGER TR_Turno_ValidarDeuda
+ON Turno
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        LEFT JOIN deleted d ON d.IdTurno = i.IdTurno
+        INNER JOIN vw_AlertaDeuda a ON a.IdPaciente = i.IdPaciente
+        WHERE i.EstadoTurno = 'Reservado'
+          AND (
+              d.IdTurno IS NULL                   -- turno nuevo
+              OR d.EstadoTurno <> 'Reservado'     -- turno cancelado que se reactiva
+              OR d.IdPaciente <> i.IdPaciente     -- turno que pasa a otro paciente
+          )
+    )
+    BEGIN
+        THROW 50019,
+            'El paciente tiene una deuda vencida. No se le puede dar un turno hasta que la cancele.',
+            1;
+    END;
+END;
+GO
+
+ALTER TABLE [dbo].[Turno] ENABLE TRIGGER [TR_Turno_ValidarDeuda]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
 -- 3. Turno: validar solo cambios de horario y apagar la marca
 ------------------------------------------------------------------
 CREATE   TRIGGER TR_Turno_ValidarDisponibilidad
@@ -1481,9 +1654,9 @@ GO
 
 
 ------------------------------------------------------------------
--- 1 y 2. Roles en Turno
+-- 3. Cualquiera de las dos confirma la atención
 ------------------------------------------------------------------
-CREATE TRIGGER TR_Turno_ValidarRoles
+CREATE   TRIGGER TR_Turno_ValidarRoles
 ON Turno
 AFTER INSERT, UPDATE
 AS
@@ -1491,6 +1664,7 @@ BEGIN
     SET NOCOUNT ON;
 
     -- Solo se revisan las filas donde cambió la persona asignada.
+    -- (Desde la migración 08, la atención la puede confirmar cualquier usuario.)
     IF EXISTS (
         SELECT 1
         FROM inserted i
@@ -1502,22 +1676,6 @@ BEGIN
     BEGIN
         THROW 50011,
             'Los turnos y la disponibilidad solo se asignan a usuarios con rol Odontologa.',
-            1;
-    END;
-
-    IF EXISTS (
-        SELECT 1
-        FROM inserted i
-        LEFT JOIN deleted d ON d.IdTurno = i.IdTurno
-        INNER JOIN Usuario u ON u.IdUsuario = i.IdUsuarioConfirmaConsulta
-        WHERE (d.IdTurno IS NULL
-               OR d.IdUsuarioConfirmaConsulta IS NULL
-               OR d.IdUsuarioConfirmaConsulta <> i.IdUsuarioConfirmaConsulta)
-          AND u.Rol <> 'Odontologa'
-    )
-    BEGIN
-        THROW 50012,
-            'Solo una odontologa puede confirmar que la atencion se realizo.',
             1;
     END;
 END;
@@ -1750,142 +1908,14 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 
-------------------------------------------------------------------
--- Saldo de cada cargo activo
-------------------------------------------------------------------
-CREATE VIEW vw_SaldoCargo
-AS
-SELECT
-    c.IdCargo,
-    c.IdPaciente,
-    c.IdConsulta,
-    c.Descripcion,
-    c.FechaCargo,
-    c.Importe,
-    ISNULL(a.TotalPagado, 0)             AS TotalPagado,
-    c.Importe - ISNULL(a.TotalPagado, 0) AS Saldo,
-    DATEDIFF(DAY, CAST(c.FechaCargo AS DATE), CAST(SYSDATETIME() AS DATE)) AS DiasDesdeCargo
-FROM Cargo c
-LEFT JOIN (
-    SELECT IdCargo, SUM(ImporteAplicado) AS TotalPagado
-    FROM PagoCargo
-    GROUP BY IdCargo
-) a ON a.IdCargo = c.IdCargo
-WHERE c.Estado = 'Activo';
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-
-------------------------------------------------------------------
--- Deuda de cada paciente
-------------------------------------------------------------------
-CREATE VIEW vw_DeudaPaciente
-AS
-WITH Deuda AS (
-    SELECT
-        IdPaciente,
-        COUNT(*)            AS CargosImpagos,
-        SUM(Saldo)          AS DeudaTotal,
-        MIN(FechaCargo)     AS FechaCargoMasAntiguo,
-        MAX(DiasDesdeCargo) AS DiasDeudaMasAntigua
-    FROM vw_SaldoCargo
-    WHERE Saldo > 0
-    GROUP BY IdPaciente
-),
-SaldoAFavor AS (
-    -- Plata que el paciente pagó y todavía no se aplicó a ningún cargo.
-    SELECT
-        p.IdPaciente,
-        SUM(p.Importe - ISNULL(a.TotalAplicado, 0)) AS SaldoAFavor
-    FROM Pago p
-    LEFT JOIN (
-        SELECT IdPago, SUM(ImporteAplicado) AS TotalAplicado
-        FROM PagoCargo
-        GROUP BY IdPago
-    ) a ON a.IdPago = p.IdPago
-    GROUP BY p.IdPaciente
-),
-UltimoContacto AS (
-    SELECT IdPaciente, MAX(FechaHora) AS FechaUltimoContacto
-    FROM ContactoDeuda
-    GROUP BY IdPaciente
-)
-SELECT
-    d.IdPaciente,
-    pa.Apellido,
-    pa.Nombre,
-    pa.Telefono,
-    pa.Email,
-    d.CargosImpagos,
-    d.DeudaTotal,
-    ISNULL(f.SaldoAFavor, 0) AS SaldoAFavor,
-    d.FechaCargoMasAntiguo,
-    d.DiasDeudaMasAntigua,
-    u.FechaUltimoContacto
-FROM Deuda d
-INNER JOIN Paciente pa ON pa.IdPaciente = d.IdPaciente
-LEFT JOIN SaldoAFavor f ON f.IdPaciente = d.IdPaciente
-LEFT JOIN UltimoContacto u ON u.IdPaciente = d.IdPaciente;
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-
-------------------------------------------------------------------
--- Alerta: deudas con más de 3 días
-------------------------------------------------------------------
-CREATE VIEW vw_AlertaDeuda
-AS
-SELECT
-    d.IdPaciente,
-    d.Apellido,
-    d.Nombre,
-    d.Telefono,
-    d.Email,
-    d.CargosImpagos,
-    d.DeudaTotal,
-    d.SaldoAFavor,
-    d.FechaCargoMasAntiguo,
-    d.DiasDeudaMasAntigua,
-    d.FechaUltimoContacto,
-    -- Parte de la deuda que ya pasó los 3 días (puede haber cargos más nuevos).
-    (
-        SELECT SUM(s.Saldo)
-        FROM vw_SaldoCargo s
-        WHERE s.IdPaciente = d.IdPaciente
-          AND s.Saldo > 0
-          AND s.DiasDesdeCargo > 3
-    ) AS DeudaVencida
-FROM vw_DeudaPaciente d
-WHERE d.DiasDeudaMasAntigua > 3;
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-
-------------------------------------------------------------------
--- 4. Crear turnos con duración por defecto
-------------------------------------------------------------------
-CREATE PROCEDURE usp_CrearTurno
+CREATE   PROCEDURE usp_CrearTurno
     @IdPaciente      INT,
     @IdOdontologa    INT,
     @FechaHoraInicio DATETIME2,
     @DuracionMinutos INT = 30,
     @Observaciones   NVARCHAR(1000) = NULL,
-    @IdTurno         INT = NULL OUTPUT
+    @IdTurno         INT = NULL OUTPUT,
+    @EsSobreturno    BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1897,15 +1927,16 @@ BEGIN
             1;
     END;
 
-    -- Superposición, disponibilidad, roles e historial los controlan
+    -- Superposición, disponibilidad, deuda, roles e historial los controlan
     -- los triggers de Turno.
-    INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin, Observaciones)
+    INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin, Observaciones, EsSobreturno)
     VALUES (
         @IdPaciente,
         @IdOdontologa,
         @FechaHoraInicio,
         DATEADD(MINUTE, @DuracionMinutos, @FechaHoraInicio),
-        @Observaciones
+        @Observaciones,
+        ISNULL(@EsSobreturno, 0)
     );
 
     SET @IdTurno = SCOPE_IDENTITY();

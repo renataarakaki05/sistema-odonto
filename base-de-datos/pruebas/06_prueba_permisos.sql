@@ -15,7 +15,7 @@
     1088 = no existe el objeto o no hay permiso (TRUNCATE, desactivar triggers)
     3701 = no se puede borrar el objeto (DROP)
 
-  Requisito: que exista el usuario 1 con rol Odontologa y el paciente 1.
+  Requisito: que exista el usuario 1 con rol Odontologa. El paciente de prueba lo crea el script.
 */
 USE SistemaOdontologico;
 SET NOCOUNT ON;
@@ -32,6 +32,13 @@ DECLARE @Prueba NVARCHAR(200), @Esperado NVARCHAR(100);
 DECLARE @IdPac INT, @IdTurno INT, @IdDisp INT, @IdCargo INT, @IdPago INT;
 
 EXEC sp_set_session_context 'IdUsuario', 1;
+
+-- Paciente propio de las pruebas: así no se usa ningún paciente real
+-- (con la migración 08, un paciente real con deuda vencida no puede recibir turnos).
+DECLARE @P INT;
+DELETE FROM Paciente WHERE DNI = 'PRUEBA-SUITE';  -- por si quedó de una corrida cortada
+INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-SUITE');
+SET @P = SCOPE_IDENTITY();
 
 IF USER_ID('app_prueba') IS NOT NULL DROP USER app_prueba;  -- por si quedó de una corrida cortada
 CREATE USER app_prueba WITHOUT LOGIN;
@@ -91,7 +98,7 @@ BEGIN TRY
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
-    EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1,
+    EXEC usp_CrearTurno @IdPaciente = @P, @IdOdontologa = 1,
          @FechaHoraInicio = '2030-01-07 10:00', @IdTurno = @IdTurno OUTPUT;
     UPDATE Turno SET EstadoTurno = 'Cancelado', MotivoCancelacion = N'Prueba' WHERE IdTurno = @IdTurno;
 
@@ -139,9 +146,9 @@ BEGIN TRY
     BEGIN TRANSACTION;
     EXECUTE AS USER = 'app_prueba';
 
-    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (1, 1, N'Control', 30000);
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (@P, 1, N'Control', 30000);
     SET @IdCargo = SCOPE_IDENTITY();
-    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (1, 1, 10000, 'Efectivo');
+    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (@P, 1, 10000, 'Efectivo');
     SET @IdPago = SCOPE_IDENTITY();
     INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo, 10000);
     DELETE FROM PagoCargo WHERE IdPago = @IdPago AND IdCargo = @IdCargo;
@@ -187,7 +194,7 @@ BEGIN TRY
     BEGIN TRANSACTION;
     EXECUTE AS USER = 'app_prueba';
 
-    DELETE FROM Paciente WHERE IdPaciente = 1;
+    DELETE FROM Paciente WHERE IdPaciente = @P;
 
     REVERT;
     ROLLBACK TRANSACTION;
@@ -207,7 +214,7 @@ BEGIN TRY
     BEGIN TRANSACTION;
     EXECUTE AS USER = 'app_prueba';
 
-    DELETE FROM Cargo WHERE IdPaciente = 1;
+    DELETE FROM Cargo WHERE IdPaciente = @P;
 
     REVERT;
     ROLLBACK TRANSACTION;
@@ -343,5 +350,7 @@ END CATCH;
 ------------------------------------------------------------------
 EXEC sp_set_session_context 'IdUsuario', NULL;
 DROP USER app_prueba;
+
+DELETE FROM Paciente WHERE IdPaciente = @P;
 
 SELECT Nro, Resultado, Prueba, Esperado, Obtenido FROM @R ORDER BY Nro;

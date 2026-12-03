@@ -5,7 +5,9 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** las 99 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
+**Resumen:** las 107 pruebas dan **OK**.
+
+Desde la migración 08, las pruebas no usan ningún paciente real: cada script crea su propio paciente de prueba (`PRUEBA-SUITE`) al empezar y lo borra al terminar. Antes usaban el paciente 1, que en una base con datos reales es una persona de verdad (y con deuda vencida ya no podría recibir turnos). Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
 | Fecha | Cambio |
 |---|---|
@@ -16,6 +18,7 @@ Cada prueba corre dentro de una transacción que se deshace al final, así que l
 | 2/12/2026 | Migración 05 (vistas de saldos y alertas de deuda): 9 pruebas nuevas. 67 OK |
 | 2/12/2026 | Migración 06 (consultas, mismo paciente, cuestionarios): 18 pruebas nuevas. 85 OK |
 | 2/12/2026 | Migración 07 (rol de la aplicación con permisos mínimos): 14 pruebas nuevas. 99 OK |
+| 2/12/2026 | Migración 08 (respuestas del consultorio: sobreturnos, deuda vencida, confirmación): 8 pruebas nuevas y la 16 de turnos pasa a "Permitido". 107 OK |
 
 ## Cómo correrlas
 
@@ -44,7 +47,7 @@ sqlcmd -S ".\SQLEXPRESS" -E -C -W -s "|" -f 65001 -i "base-de-datos\pruebas\01_p
 | 13 | Confirmar la atención de un paciente marcado Ausente | Error 547 (CHECK) | ✅ OK |
 | 14 | Confirmar la atención sin registrar antes la llegada | Error 547 (CHECK) | ✅ OK |
 | 15 | Confirmar la atención de un paciente que llegó tarde | Permitido | ✅ OK |
-| 16 | Una recepcionista confirma la atención | Error 50012 | ✅ OK |
+| 16 | Una recepcionista confirma la atención (hasta la migración 07 daba Error 50012) | Permitido | ✅ OK |
 | 17 | La recepcionista registra la llegada y la odontóloga confirma | Permitido | ✅ OK |
 | 18 | Dar un turno con una recepcionista como odontóloga | Error 50011 | ✅ OK |
 | 19 | Cargar disponibilidad a nombre de una recepcionista | Error 50011 | ✅ OK |
@@ -54,6 +57,16 @@ sqlcmd -S ".\SQLEXPRESS" -E -C -W -s "|" -f 65001 -i "base-de-datos\pruebas\01_p
 | 23 | `usp_CrearTurno` con duración de 45 minutos | Permitido | ✅ OK |
 | 24 | `usp_CrearTurno` respeta las reglas: turno superpuesto | Error 50004 | ✅ OK |
 | 25 | `usp_CrearTurno` con duración cero | Error 50015 | ✅ OK |
+| 26 | Sobreturno marcado en un horario ya ocupado | Permitido | ✅ OK |
+| 27 | Turno común en el horario de un sobreturno (el horario principal estaba libre) | Permitido | ✅ OK |
+| 28 | Sobreturno fuera de la disponibilidad | Error 50005 | ✅ OK |
+| 29 | Pasar a turno común un sobreturno que se superpone con otro turno | Error 50004 | ✅ OK |
+| 30 | Dar un turno a un paciente con deuda vencida (4 días) | Error 50019 | ✅ OK |
+| 31 | Dar un turno a un paciente con deuda todavía no vencida (2 días) | Permitido | ✅ OK |
+| 32 | Reactivar el turno cancelado de un paciente con deuda vencida | Error 50019 | ✅ OK |
+| 33 | Reprogramar un turno que ya tenía un paciente con deuda vencida | Permitido | ✅ OK |
+
+Pruebas 26 a 33: migración 08, a partir de las respuestas del consultorio. Los **sobreturnos** se permiten solo si se marcan (`EsSobreturno = 1`); dos turnos comunes que se pisan siguen dando error. Con **deuda vencida** (más de 3 días, el mismo plazo que `vw_AlertaDeuda`) no se dan turnos nuevos, pero sí se puede reprogramar uno que ya existía.
 
 Las pruebas 13, 16, 18 y 22 eran huecos antes de la migración 04. La duración por defecto se resuelve con el procedimiento `usp_CrearTurno`: un `INSERT` directo en `Turno` sigue exigiendo `FechaHoraFin`, porque es obligatoria y SQL Server rechaza la fila antes de que corra cualquier trigger.
 

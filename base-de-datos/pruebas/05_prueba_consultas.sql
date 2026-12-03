@@ -11,7 +11,7 @@
   Cada prueba corre dentro de una transacción que se deshace (ROLLBACK).
   Mismo formato que 01_prueba_turnos.sql.
 
-  Requisito: que exista el usuario 1 con rol Odontologa y el paciente 1.
+  Requisito: que exista el usuario 1 con rol Odontologa. El paciente de prueba lo crea el script.
 */
 USE SistemaOdontologico;
 SET NOCOUNT ON;
@@ -30,6 +30,13 @@ DECLARE @IdPac2 INT, @IdRecep INT, @IdTurno INT, @IdConsulta INT, @IdPago INT,
 
 EXEC sp_set_session_context 'IdUsuario', 1;
 
+-- Paciente propio de las pruebas: así no se usa ningún paciente real
+-- (con la migración 08, un paciente real con deuda vencida no puede recibir turnos).
+DECLARE @P INT;
+DELETE FROM Paciente WHERE DNI = 'PRUEBA-SUITE';  -- por si quedó de una corrida cortada
+INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-SUITE');
+SET @P = SCOPE_IDENTITY();
+
 ------------------------------------------------------------------
 -- Consulta: odontóloga y turno
 ------------------------------------------------------------------
@@ -38,7 +45,7 @@ SET @Esperado = N'Permitido';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta, Motivo)
-    VALUES (1, 1, '2030-01-07 10:00', N'Control mensual');
+    VALUES (@P, 1, '2030-01-07 10:00', N'Control mensual');
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -59,7 +66,7 @@ BEGIN TRY
     SET @IdRecep = SCOPE_IDENTITY();
 
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta)
-    VALUES (1, @IdRecep, '2030-01-07 10:00');
+    VALUES (@P, @IdRecep, '2030-01-07 10:00');
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -77,11 +84,11 @@ BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
-    EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1,
+    EXEC usp_CrearTurno @IdPaciente = @P, @IdOdontologa = 1,
          @FechaHoraInicio = '2030-01-07 10:00', @IdTurno = @IdTurno OUTPUT;
 
     INSERT INTO Consulta (IdPaciente, IdOdontologa, IdTurno, FechaHoraConsulta)
-    VALUES (1, 1, @IdTurno, '2030-01-07 10:00');
+    VALUES (@P, 1, @IdTurno, '2030-01-07 10:00');
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -102,7 +109,7 @@ BEGIN TRY
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
-    EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1,
+    EXEC usp_CrearTurno @IdPaciente = @P, @IdOdontologa = 1,
          @FechaHoraInicio = '2030-01-07 10:00', @IdTurno = @IdTurno OUTPUT;
 
     INSERT INTO Consulta (IdPaciente, IdOdontologa, IdTurno, FechaHoraConsulta)
@@ -124,13 +131,13 @@ BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
-    EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1,
+    EXEC usp_CrearTurno @IdPaciente = @P, @IdOdontologa = 1,
          @FechaHoraInicio = '2030-01-07 10:00', @IdTurno = @IdTurno OUTPUT;
 
     INSERT INTO Consulta (IdPaciente, IdOdontologa, IdTurno, FechaHoraConsulta)
-    VALUES (1, 1, @IdTurno, '2030-01-07 10:00');
+    VALUES (@P, 1, @IdTurno, '2030-01-07 10:00');
     INSERT INTO Consulta (IdPaciente, IdOdontologa, IdTurno, FechaHoraConsulta)
-    VALUES (1, 1, @IdTurno, '2030-01-07 10:05');
+    VALUES (@P, 1, @IdTurno, '2030-01-07 10:05');
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -147,7 +154,7 @@ SET @Esperado = N'Permitido';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta)
-    VALUES (1, 1, '2030-01-07 10:00'), (1, 1, '2030-01-08 10:00');
+    VALUES (@P, 1, '2030-01-07 10:00'), (@P, 1, '2030-01-08 10:00');
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -165,12 +172,12 @@ BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
-    EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1,
+    EXEC usp_CrearTurno @IdPaciente = @P, @IdOdontologa = 1,
          @FechaHoraInicio = '2030-01-07 10:00', @IdTurno = @IdTurno OUTPUT;
     UPDATE Turno SET EstadoTurno = 'Cancelado', MotivoCancelacion = N'Prueba' WHERE IdTurno = @IdTurno;
 
     INSERT INTO Consulta (IdPaciente, IdOdontologa, IdTurno, FechaHoraConsulta)
-    VALUES (1, 1, @IdTurno, '2030-01-07 10:00');
+    VALUES (@P, 1, @IdTurno, '2030-01-07 10:00');
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -190,7 +197,7 @@ BEGIN TRY
     VALUES ('Odontologa Prueba', 'odontologa.prueba@ejemplo.com', 'HASH_FICTICIO', 'Odontologa');
     SET @IdRecep = SCOPE_IDENTITY();
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta)
-    VALUES (1, @IdRecep, '2030-01-07 10:00');
+    VALUES (@P, @IdRecep, '2030-01-07 10:00');
 
     UPDATE Usuario SET Rol = 'Recepcionista' WHERE IdUsuario = @IdRecep;
 
@@ -211,14 +218,14 @@ SET @Esperado = N'Permitido';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta)
-    VALUES (1, 1, '2030-01-07 10:00');
+    VALUES (@P, 1, '2030-01-07 10:00');
     SET @IdConsulta = SCOPE_IDENTITY();
 
     INSERT INTO Foto (IdPaciente, IdConsulta, IdUsuario, RutaRelativa)
-    VALUES (1, @IdConsulta, 1, 'pacientes/1/prueba.jpg');
+    VALUES (@P, @IdConsulta, 1, 'pacientes/1/prueba.jpg');
     -- Y otra sin consulta: solo del paciente.
     INSERT INTO Foto (IdPaciente, IdUsuario, RutaRelativa)
-    VALUES (1, 1, 'pacientes/1/prueba2.jpg');
+    VALUES (@P, 1, 'pacientes/1/prueba2.jpg');
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -237,7 +244,7 @@ BEGIN TRY
     INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-0002');
     SET @IdPac2 = SCOPE_IDENTITY();
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta)
-    VALUES (1, 1, '2030-01-07 10:00');
+    VALUES (@P, 1, '2030-01-07 10:00');
     SET @IdConsulta = SCOPE_IDENTITY();
 
     INSERT INTO Foto (IdPaciente, IdConsulta, IdUsuario, RutaRelativa)
@@ -260,7 +267,7 @@ BEGIN TRY
     INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-0002');
     SET @IdPac2 = SCOPE_IDENTITY();
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta)
-    VALUES (1, 1, '2030-01-07 10:00');
+    VALUES (@P, 1, '2030-01-07 10:00');
     SET @IdConsulta = SCOPE_IDENTITY();
 
     INSERT INTO Cargo (IdPaciente, IdConsulta, IdUsuarioCreador, Descripcion, Importe)
@@ -282,7 +289,7 @@ BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-0002');
     SET @IdPac2 = SCOPE_IDENTITY();
-    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (1, 1, 10000, 'Transferencia');
+    INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (@P, 1, 10000, 'Transferencia');
     SET @IdPago = SCOPE_IDENTITY();
 
     INSERT INTO ComprobantePago (IdPaciente, IdPago, RutaRelativa)
@@ -305,10 +312,10 @@ BEGIN TRY
     INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Prueba', 'PRUEBA-0002');
     SET @IdPac2 = SCOPE_IDENTITY();
     INSERT INTO Consulta (IdPaciente, IdOdontologa, FechaHoraConsulta)
-    VALUES (1, 1, '2030-01-07 10:00');
+    VALUES (@P, 1, '2030-01-07 10:00');
     SET @IdConsulta = SCOPE_IDENTITY();
     INSERT INTO Foto (IdPaciente, IdConsulta, IdUsuario, RutaRelativa)
-    VALUES (1, @IdConsulta, 1, 'pacientes/1/prueba.jpg');
+    VALUES (@P, @IdConsulta, 1, 'pacientes/1/prueba.jpg');
 
     UPDATE Consulta SET IdPaciente = @IdPac2 WHERE IdConsulta = @IdConsulta;
 
@@ -333,10 +340,10 @@ BEGIN TRY
     SET @IdVersion = SCOPE_IDENTITY();
 
     INSERT INTO CuestionarioMedico (IdPaciente, IdVersionFormulario, Respuestas, DNIConfirmacion, FechaCompletado)
-    VALUES (1, @IdVersion, N'{"alergias":"no"}', '99999999', '2029-01-10'),
-           (1, @IdVersion, N'{"alergias":"penicilina"}', '99999999', '2030-01-10');
+    VALUES (@P, @IdVersion, N'{"alergias":"no"}', '99999999', '2029-01-10'),
+           (@P, @IdVersion, N'{"alergias":"penicilina"}', '99999999', '2030-01-10');
 
-    IF (SELECT COUNT(*) FROM CuestionarioMedico WHERE IdPaciente = 1 AND IdVersionFormulario = @IdVersion) <> 2
+    IF (SELECT COUNT(*) FROM CuestionarioMedico WHERE IdPaciente = @P AND IdVersionFormulario = @IdVersion) <> 2
         THROW 50999, 'No quedaron las dos versiones.', 1;
 
     ROLLBACK TRANSACTION;
@@ -357,7 +364,7 @@ BEGIN TRY
     VALUES (9999, 'formularios/prueba.pdf', 'Vigente');
     SET @IdVersion = SCOPE_IDENTITY();
     INSERT INTO CuestionarioMedico (IdPaciente, IdVersionFormulario, Respuestas, DNIConfirmacion)
-    VALUES (1, @IdVersion, N'{"alergias":"no"}', '99999999');
+    VALUES (@P, @IdVersion, N'{"alergias":"no"}', '99999999');
     SET @IdCuest = SCOPE_IDENTITY();
 
     UPDATE CuestionarioMedico SET Respuestas = N'{"alergias":"penicilina"}' WHERE IdCuestionario = @IdCuest;
@@ -380,7 +387,7 @@ BEGIN TRY
     VALUES (9999, 'formularios/prueba.pdf', 'Vigente');
     SET @IdVersion = SCOPE_IDENTITY();
     INSERT INTO CuestionarioMedico (IdPaciente, IdVersionFormulario, Respuestas, DNIConfirmacion)
-    VALUES (1, @IdVersion, N'{"alergias":"no"}', '99999999');
+    VALUES (@P, @IdVersion, N'{"alergias":"no"}', '99999999');
     SET @IdCuest = SCOPE_IDENTITY();
 
     DELETE FROM CuestionarioMedico WHERE IdCuestionario = @IdCuest;
@@ -403,7 +410,7 @@ BEGIN TRY
     VALUES (9999, 'formularios/prueba.pdf', 'Vigente');
     SET @IdVersion = SCOPE_IDENTITY();
     INSERT INTO CuestionarioMedico (IdPaciente, IdVersionFormulario, Respuestas, DNIConfirmacion)
-    VALUES (1, @IdVersion, N'{"alergias":"no"}', '99999999');
+    VALUES (@P, @IdVersion, N'{"alergias":"no"}', '99999999');
     SET @IdCuest = SCOPE_IDENTITY();
 
     UPDATE CuestionarioMedico
@@ -429,7 +436,7 @@ BEGIN TRY
     SET @IdVersion = SCOPE_IDENTITY();
     INSERT INTO CuestionarioMedico (IdPaciente, IdVersionFormulario, Respuestas, DNIConfirmacion,
                                     FechaFirma, RutaFirma)
-    VALUES (1, @IdVersion, N'{"alergias":"no"}', '99999999', '2030-01-07 10:10', 'firmas/prueba.png');
+    VALUES (@P, @IdVersion, N'{"alergias":"no"}', '99999999', '2030-01-07 10:10', 'firmas/prueba.png');
     SET @IdCuest = SCOPE_IDENTITY();
 
     UPDATE CuestionarioMedico SET RutaFirma = 'firmas/otra.png' WHERE IdCuestionario = @IdCuest;
@@ -445,5 +452,7 @@ END CATCH;
 
 ------------------------------------------------------------------
 EXEC sp_set_session_context 'IdUsuario', NULL;
+
+DELETE FROM Paciente WHERE IdPaciente = @P;
 
 SELECT Nro, Resultado, Prueba, Esperado, Obtenido FROM @R ORDER BY Nro;

@@ -108,6 +108,18 @@ Ambas usuarias dan, mueven y cancelan turnos y registran la llegada.
 - **Historial:** cada alta, cambio de horario, cancelación o cambio de asistencia queda en `HistorialTurno` con la usuaria que lo hizo. La API le dice a SQL Server quién es en cada conexión (`SESSION_CONTEXT('IdUsuario')`, de solo lectura); sin eso, la base rechaza el cambio.
 - Las reglas que cruzan turnos (superposición, horario, deuda) las controla la base al guardar, así dos personas no pueden dar el mismo horario a la vez.
 
+## Cobros y deudas
+
+Ambas usuarias cobran. Todo se hace desde la **cuenta** en la ficha del paciente; la sección "Cobros y deudas" lista deudores y transferencias sin factura.
+
+- **Cargos** (lo que el paciente debe): concepto, importe y fecha. Sin fecha queda la de hoy; una fecha anterior sirve para pasar deudas de las fichas en papel. Nunca futura.
+- **Pagos:** importe, efectivo o transferencia. Al cobrar, recepción **elige a mano** a qué cargos va y cuánto a cada uno (decisión del cliente). Lo que no se aplica queda **a favor** y se aplica después con "Aplicar a cargos". "Quitar" deshace una aplicación.
+- **Deuda vencida:** saldo de cargos con más de 3 días. Con deuda vencida no se dan turnos nuevos.
+- **Anular** un cargo o un pago pide el motivo y no se deshace. No se borra nada: queda tachado con su motivo, y todo pasa por `Auditoria`. Anular un cargo pagado deja esa plata a favor; anular un pago aplicado hace que esos cargos vuelvan a deberse (migración 12).
+- **Factura:** las transferencias sin número de factura aparecen en "Cobros y deudas" hasta que se carga.
+- **Contactos por la deuda:** llamados, mails o charlas con el resultado ("Paga el jueves"); el último se ve en la lista de deudores.
+- Los importes los vuelve a controlar la base (un pago no se aplica por más de lo que vale ni un cargo recibe más de lo que debe), así dos cobros simultáneos no dejan saldos negativos.
+
 ## Pendiente antes de publicar en Azure
 
 - **Hora:** Azure SQL Database trabaja siempre en UTC. Las vistas y valores por defecto de la base que usan `SYSDATETIME()`/`GETDATE()` (por ejemplo, los días de deuda, o qué turnos son "futuros" al quitar un horario) darían 3 horas de diferencia. La aplicación ya manda la hora argentina en lo nuevo; falta revisar la base.

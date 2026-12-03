@@ -6,6 +6,7 @@ import { FormularioTurno } from './agenda/FormularioTurno'
 import { Horarios } from './agenda/Horarios'
 import { VistaAgenda } from './agenda/VistaAgenda'
 import { PantallaIngreso } from './autenticacion/PantallaIngreso'
+import { PantallaCobros } from './cobros/PantallaCobros'
 import { FichaPaciente } from './pacientes/FichaPaciente'
 import { FormularioPaciente } from './pacientes/FormularioPaciente'
 import { ListaPacientes } from './pacientes/ListaPacientes'
@@ -73,9 +74,7 @@ export function AplicacionConSesion({ usuario, alSalir }: { usuario: Usuario; al
       <nav className="menu" aria-label="Secciones">
         <NavLink to="/agenda">Agenda</NavLink>
         <NavLink to="/pacientes">Pacientes</NavLink>
-        <button type="button" disabled title="Próximamente">
-          Cobros y deudas
-        </button>
+        <NavLink to="/cobros">Cobros y deudas</NavLink>
       </nav>
       <main className="contenido">
         <Routes>
@@ -87,6 +86,7 @@ export function AplicacionConSesion({ usuario, alSalir }: { usuario: Usuario; al
           <Route path="/pacientes/nuevo" element={<FormularioPaciente />} />
           <Route path="/pacientes/:id" element={<FichaPaciente />} />
           <Route path="/pacientes/:id/editar" element={<FormularioPaciente />} />
+          <Route path="/cobros" element={<PantallaCobros />} />
           <Route path="*" element={<p className="seccion">Esta página no existe.</p>} />
         </Routes>
       </main>

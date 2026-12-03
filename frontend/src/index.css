@@ -77,6 +77,8 @@ body {
 
 .contenido {
   padding: 16px;
+  /* Sin esto, una tabla ancha estira la grilla de la página en vez de scrollear dentro de su recuadro. */
+  min-width: 0;
 }
 
 .sesion {
@@ -593,4 +595,200 @@ button:disabled {
   align-items: center;
   padding-bottom: 8px;
   color: var(--texto);
+}
+
+/* ---------- Cobros ---------- */
+
+.bloque + .bloque {
+  margin-top: 16px;
+}
+
+.bloque h4 {
+  margin: 20px 0 8px;
+  font-size: 0.9375rem;
+}
+
+.bloque .barra h3 {
+  margin: 0;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.resumen > div {
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+}
+
+.resumen dt {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.resumen dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.importe--deuda {
+  color: var(--error);
+}
+
+.panel {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--acento);
+  border-radius: 8px;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.movimientos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.movimiento {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.movimiento--anulado {
+  opacity: 0.7;
+}
+
+.movimiento--anulado .importe {
+  text-decoration: line-through;
+}
+
+.movimiento__linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.movimiento__concepto {
+  flex: 1 1 160px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.movimiento__nota {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.movimiento .aviso {
+  margin: 0;
+}
+
+.sin-cortar {
+  white-space: nowrap;
+}
+
+.importe,
+.numero {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.aplicaciones {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--borde);
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.aplicaciones li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.elegir-cargos ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.elegir-cargos li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.elegir-cargos .casilla {
+  padding-bottom: 0;
+  flex: 1 1 240px;
+}
+
+.importe-cargo {
+  width: 120px;
+  padding: 6px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.tabla th,
+.tabla td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabla th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.tabla .numero {
+  text-align: right;
+}
+
+.movimiento a,
+.tabla a {
+  color: var(--acento);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fila--alerta td {
+  background: #fff5f5;
 }

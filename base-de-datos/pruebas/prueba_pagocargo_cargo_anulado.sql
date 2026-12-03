@@ -7,7 +7,7 @@ BEGIN TRY
 
     -- Anulamos temporalmente el cargo ficticio.
     UPDATE Cargo
-    SET Estado = 'Anulado'
+    SET Estado = 'Anulado', MotivoAnulacion = N'Prueba'
     WHERE IdCargo = 1;
 
     -- Creamos un pago ficticio para la prueba.

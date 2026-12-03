@@ -10,6 +10,7 @@ import {
   type Antecedente,
   type PacienteDetalle,
 } from '../api/pacientes'
+import { CuentaPaciente } from '../cobros/CuentaPaciente'
 import { useDatos } from '../comun/useDatos'
 
 function edad(fechaNacimiento: string, hoy = new Date()) {
@@ -87,6 +88,7 @@ export function FichaPaciente() {
       </dl>
 
       <Antecedentes paciente={p} alCambiar={recargar} />
+      <CuentaPaciente idPaciente={p.id} alCambiar={recargar} />
     </section>
   )
 }

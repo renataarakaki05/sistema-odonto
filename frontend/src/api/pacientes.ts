@@ -74,5 +74,8 @@ export const nombresTipoAntecedente: Record<string, string> = {
   Observacion: 'Observación',
 }
 
-export const formatoPesos = (importe: number) =>
-  importe.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
+/** "$ 30.000" o, si tiene centavos, "$ 1.500,50". */
+export function formatoPesos(importe: number) {
+  const decimales = Number.isInteger(importe) ? 0 : 2
+  return importe.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: decimales, maximumFractionDigits: decimales })
+}

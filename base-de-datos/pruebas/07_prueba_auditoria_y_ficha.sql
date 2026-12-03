@@ -64,7 +64,7 @@ BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe) VALUES (@P, 1, N'Control', 30000);
     SET @IdCargo = SCOPE_IDENTITY();
-    UPDATE Cargo SET Estado = 'Anulado' WHERE IdCargo = @IdCargo;
+    UPDATE Cargo SET Estado = 'Anulado', MotivoAnulacion = N'Error de carga' WHERE IdCargo = @IdCargo;
 
     IF NOT EXISTS (SELECT 1 FROM Auditoria
                    WHERE Entidad = 'Cargo' AND IdRegistro = @IdCargo AND TipoOperacion = 'Anulacion'

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaOdonto.Dominio.Agenda;
+using SistemaOdonto.Dominio.Cobros;
 using SistemaOdonto.Dominio.Pacientes;
 using SistemaOdonto.Dominio.Usuarios;
 
@@ -9,7 +10,35 @@ namespace SistemaOdonto.Infraestructura.Datos;
 public sealed class VistaDeuda
 {
     public int IdPaciente { get; init; }
+    public string Apellido { get; init; } = "";
+    public string Nombre { get; init; } = "";
+    public string? Telefono { get; init; }
+    public string? Email { get; init; }
     public decimal DeudaTotal { get; init; }
+    public decimal SaldoAFavor { get; init; }
+    public int DiasDeudaMasAntigua { get; init; }
+    public DateTime? FechaUltimoContacto { get; init; }
+}
+
+/// <summary>Fila de vw_SaldoCargo: saldo de cada cargo activo (solo lectura).</summary>
+public sealed class VistaSaldoCargo
+{
+    public int IdCargo { get; init; }
+    public int IdPaciente { get; init; }
+    public decimal Saldo { get; init; }
+    public int DiasDesdeCargo { get; init; }
+}
+
+/// <summary>Fila de vw_TransferenciaSinFactura (solo lectura).</summary>
+public sealed class VistaTransferenciaSinFactura
+{
+    public int IdPago { get; init; }
+    public int IdPaciente { get; init; }
+    public string Apellido { get; init; } = "";
+    public string Nombre { get; init; } = "";
+    public string? Email { get; init; }
+    public DateTime FechaHoraPago { get; init; }
+    public decimal Importe { get; init; }
 }
 
 /// <summary>Fila de vw_AlertaDeuda: pacientes con deuda de más de 3 días (solo lectura).</summary>
@@ -31,6 +60,11 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
     public DbSet<Disponibilidad> Disponibilidades => Set<Disponibilidad>();
     public DbSet<VistaDeuda> Deudas => Set<VistaDeuda>();
     public DbSet<VistaAlertaDeuda> AlertasDeuda => Set<VistaAlertaDeuda>();
+    public DbSet<VistaSaldoCargo> SaldosCargo => Set<VistaSaldoCargo>();
+    public DbSet<VistaTransferenciaSinFactura> TransferenciasSinFactura => Set<VistaTransferenciaSinFactura>();
+    public DbSet<Cargo> Cargos => Set<Cargo>();
+    public DbSet<Pago> Pagos => Set<Pago>();
+    public DbSet<ContactoDeuda> ContactosDeuda => Set<ContactoDeuda>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -112,6 +146,76 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
             e.HasNoKey();
             e.ToView("vw_DeudaPaciente");
             e.Property(v => v.DeudaTotal).HasPrecision(12, 2);
+            e.Property(v => v.SaldoAFavor).HasPrecision(12, 2);
+        });
+        modelo.Entity<VistaSaldoCargo>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("vw_SaldoCargo");
+            e.Property(v => v.Saldo).HasPrecision(12, 2);
+        });
+        modelo.Entity<VistaTransferenciaSinFactura>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("vw_TransferenciaSinFactura");
+            e.Property(v => v.Importe).HasPrecision(12, 2);
+        });
+
+        modelo.Entity<Cargo>(e =>
+        {
+            e.ToTable("Cargo", t =>
+            {
+                t.HasTrigger("TR_Cargo_Auditar");
+                t.HasTrigger("TR_Cargo_ProtegerPagosAplicados");
+            });
+            e.HasKey(c => c.IdCargo);
+            e.Property(c => c.Descripcion).HasMaxLength(250);
+            e.Property(c => c.Importe).HasPrecision(12, 2);
+            e.Property(c => c.Estado).HasMaxLength(20).IsUnicode(false);
+            e.Property(c => c.MotivoAnulacion).HasMaxLength(500);
+            e.Ignore(c => c.Activo);
+        });
+
+        modelo.Entity<Pago>(e =>
+        {
+            e.ToTable("Pago", t =>
+            {
+                t.HasTrigger("TR_Pago_Auditar");
+                t.HasTrigger("TR_Pago_ProtegerAplicaciones");
+            });
+            e.HasKey(p => p.IdPago);
+            e.Property(p => p.Importe).HasPrecision(12, 2);
+            e.Property(p => p.MetodoPago).HasMaxLength(20).IsUnicode(false);
+            e.Property(p => p.Observaciones).HasMaxLength(500);
+            e.Property(p => p.NumeroFactura).HasMaxLength(20).IsUnicode(false);
+            e.Property(p => p.Estado).HasMaxLength(20).IsUnicode(false);
+            e.Property(p => p.MotivoAnulacion).HasMaxLength(500);
+            e.Ignore(p => p.Activo);
+            e.Ignore(p => p.Aplicado);
+            e.Ignore(p => p.SinAplicar);
+            e.HasMany(p => p.Aplicaciones).WithOne().HasForeignKey(a => a.IdPago);
+            e.Navigation(p => p.Aplicaciones).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelo.Entity<PagoCargo>(e =>
+        {
+            e.ToTable("PagoCargo", t =>
+            {
+                t.HasTrigger("TR_PagoCargo_Auditar");
+                t.HasTrigger("TR_PagoCargo_ValidarAplicacion");
+            });
+            e.HasKey(a => a.IdPagoCargo);
+            e.Property(a => a.ImporteAplicado).HasPrecision(12, 2);
+            e.HasOne(a => a.Cargo).WithMany().HasForeignKey(a => a.IdCargo);
+        });
+
+        modelo.Entity<ContactoDeuda>(e =>
+        {
+            e.ToTable("ContactoDeuda");
+            e.HasKey(c => c.IdContacto);
+            e.Property(c => c.MedioContacto).HasMaxLength(20).IsUnicode(false);
+            e.Property(c => c.Resultado).HasMaxLength(150);
+            e.Property(c => c.Observaciones).HasMaxLength(500);
         });
         modelo.Entity<VistaAlertaDeuda>(e =>
         {

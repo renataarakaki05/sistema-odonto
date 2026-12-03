@@ -149,8 +149,8 @@ SET @Prueba = N'Aplicar un pago a un cargo anulado';
 SET @Esperado = N'Error 50009';
 BEGIN TRY
     BEGIN TRANSACTION;
-    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe, Estado)
-    VALUES (@P, 1, N'Cargo anulado', 5000, 'Anulado');
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe, Estado, MotivoAnulacion)
+    VALUES (@P, 1, N'Cargo anulado', 5000, 'Anulado', N'Error de carga');
     SET @IdCargo = SCOPE_IDENTITY();
     INSERT INTO Pago (IdPaciente, IdUsuario, Importe, MetodoPago) VALUES (@P, 1, 5000, 'Efectivo');
     SET @IdPago = SCOPE_IDENTITY();
@@ -261,7 +261,7 @@ BEGIN TRY
     SET @IdPago = SCOPE_IDENTITY();
     INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo, 10000);
 
-    UPDATE Cargo SET Estado = 'Anulado' WHERE IdCargo = @IdCargo;
+    UPDATE Cargo SET Estado = 'Anulado', MotivoAnulacion = N'Error de carga' WHERE IdCargo = @IdCargo;
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
@@ -286,7 +286,7 @@ BEGIN TRY
     INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo, 10000);
 
     DELETE FROM PagoCargo WHERE IdPago = @IdPago AND IdCargo = @IdCargo;
-    UPDATE Cargo SET Estado = 'Anulado' WHERE IdCargo = @IdCargo;
+    UPDATE Cargo SET Estado = 'Anulado', MotivoAnulacion = N'Error de carga' WHERE IdCargo = @IdCargo;
 
     -- El mismo pago se aplica al cargo correcto.
     INSERT INTO PagoCargo (IdPago, IdCargo, ImporteAplicado) VALUES (@IdPago, @IdCargo2, 10000);

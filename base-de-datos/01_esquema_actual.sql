@@ -1,6 +1,6 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-03 00:45.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-03 01:57.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 a 11.
+-- Incluye las migraciones 02 a 12.
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;
@@ -24,6 +24,7 @@ CREATE TABLE [dbo].[Cargo](
 	[Importe] [decimal](12, 2) NOT NULL,
 	[FechaCargo] [datetime2](7) NOT NULL,
 	[Estado] [varchar](20) NOT NULL,
+	[MotivoAnulacion] [nvarchar](500) NULL,
 PRIMARY KEY CLUSTERED 
 (
 	[IdCargo] ASC
@@ -102,6 +103,8 @@ CREATE TABLE [dbo].[Pago](
 	[NumeroFactura] [varchar](20) NULL,
 	[FechaFactura] [date] NULL,
 	[RutaFactura] [varchar](500) NULL,
+	[Estado] [varchar](20) NOT NULL,
+	[MotivoAnulacion] [nvarchar](500) NULL,
 PRIMARY KEY CLUSTERED 
 (
 	[IdPago] ASC
@@ -174,10 +177,6 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-
-------------------------------------------------------------------
--- Deuda de cada paciente
-------------------------------------------------------------------
 CREATE VIEW vw_DeudaPaciente
 AS
 WITH Deuda AS (
@@ -202,6 +201,7 @@ SaldoAFavor AS (
         FROM PagoCargo
         GROUP BY IdPago
     ) a ON a.IdPago = p.IdPago
+    WHERE p.Estado = 'Activo'
     GROUP BY p.IdPaciente
 ),
 UltimoContacto AS (
@@ -847,6 +847,9 @@ GO
 ALTER TABLE [dbo].[Pago] ADD  DEFAULT (sysdatetime()) FOR [FechaHoraPago]
 GO
 
+ALTER TABLE [dbo].[Pago] ADD  CONSTRAINT [DF_Pago_Estado]  DEFAULT ('Activo') FOR [Estado]
+GO
+
 ALTER TABLE [dbo].[Disponibilidad] ADD  DEFAULT ('Disponible') FOR [Estado]
 GO
 
@@ -1408,6 +1411,18 @@ GO
 ALTER TABLE [dbo].[Pago]  WITH CHECK ADD CHECK  (([MetodoPago]='Transferencia' OR [MetodoPago]='Efectivo'))
 GO
 
+ALTER TABLE [dbo].[Pago]  WITH CHECK ADD  CONSTRAINT [CK_Pago_Anulacion] CHECK  (([Estado]='Activo' AND [MotivoAnulacion] IS NULL OR [Estado]='Anulado' AND [MotivoAnulacion] IS NOT NULL AND len(ltrim(rtrim([MotivoAnulacion])))>(0)))
+GO
+
+ALTER TABLE [dbo].[Pago] CHECK CONSTRAINT [CK_Pago_Anulacion]
+GO
+
+ALTER TABLE [dbo].[Pago]  WITH CHECK ADD  CONSTRAINT [CK_Pago_Estado] CHECK  (([Estado]='Anulado' OR [Estado]='Activo'))
+GO
+
+ALTER TABLE [dbo].[Pago] CHECK CONSTRAINT [CK_Pago_Estado]
+GO
+
 ALTER TABLE [dbo].[Pago]  WITH CHECK ADD  CONSTRAINT [CK_Pago_Factura] CHECK  (([NumeroFactura] IS NULL AND [FechaFactura] IS NULL AND [RutaFactura] IS NULL OR [NumeroFactura] IS NOT NULL AND [FechaFactura] IS NOT NULL))
 GO
 
@@ -1430,6 +1445,12 @@ ALTER TABLE [dbo].[Disponibilidad] CHECK CONSTRAINT [CK_Disponibilidad_Horario]
 GO
 
 ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD CHECK  (([Estado]='Anulado' OR [Estado]='Activo'))
+GO
+
+ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [CK_Cargo_Anulacion] CHECK  (([Estado]='Activo' AND [MotivoAnulacion] IS NULL OR [Estado]='Anulado' AND [MotivoAnulacion] IS NOT NULL AND len(ltrim(rtrim([MotivoAnulacion])))>(0)))
+GO
+
+ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [CK_Cargo_Anulacion]
 GO
 
 ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [CK_Cargo_Importe] CHECK  (([Importe]>=(0)))
@@ -1896,8 +1917,7 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-
-CREATE   TRIGGER TR_PagoCargo_ValidarAplicacion
+CREATE TRIGGER TR_PagoCargo_ValidarAplicacion
 ON PagoCargo
 AFTER INSERT, UPDATE
 AS
@@ -1928,6 +1948,19 @@ BEGIN
     BEGIN
         THROW 50009,
             'No se puede aplicar un pago a un cargo anulado.',
+            1;
+    END;
+
+    -- Ni de pagos anulados.
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN Pago p ON p.IdPago = i.IdPago
+        WHERE p.Estado = 'Anulado'
+    )
+    BEGIN
+        THROW 50020,
+            'No se puede aplicar un pago anulado.',
             1;
     END;
 
@@ -2018,10 +2051,6 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-
-------------------------------------------------------------------
--- 2. Pago
-------------------------------------------------------------------
 CREATE TRIGGER TR_Pago_ProtegerAplicaciones
 ON Pago
 AFTER UPDATE
@@ -2029,8 +2058,34 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT (UPDATE(IdPaciente) OR UPDATE(Importe))
+    IF NOT (UPDATE(IdPaciente) OR UPDATE(Importe) OR UPDATE(Estado))
         RETURN;
+
+    -- No se anula un pago que está aplicado a cargos.
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        WHERE i.Estado = 'Anulado'
+          AND EXISTS (SELECT 1 FROM PagoCargo pc WHERE pc.IdPago = i.IdPago)
+    )
+    BEGIN
+        THROW 50021,
+            'No se puede anular un pago aplicado a cargos. Desaplíquelo primero.',
+            1;
+    END;
+
+    -- Un pago anulado no vuelve a estar activo.
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN deleted d ON d.IdPago = i.IdPago
+        WHERE d.Estado = 'Anulado' AND i.Estado = 'Activo'
+    )
+    BEGIN
+        THROW 50022,
+            'Un pago anulado no se reactiva. Cargue un pago nuevo.',
+            1;
+    END;
 
     -- El pago y los cargos a los que se aplicó siguen siendo del mismo paciente.
     IF EXISTS (
@@ -2401,7 +2456,6 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-
 CREATE VIEW vw_TransferenciaSinFactura
 AS
 SELECT
@@ -2415,7 +2469,8 @@ SELECT
 FROM Pago pg
 INNER JOIN Paciente pa ON pa.IdPaciente = pg.IdPaciente
 WHERE pg.MetodoPago = 'Transferencia'
-  AND pg.NumeroFactura IS NULL;
+  AND pg.NumeroFactura IS NULL
+  AND pg.Estado = 'Activo';
 GO
 
 SET ANSI_NULLS ON

@@ -1,5 +1,6 @@
 using SistemaOdonto.Api.Agenda;
 using SistemaOdonto.Api.Autenticacion;
+using SistemaOdonto.Api.Cobros;
 using SistemaOdonto.Api.Comun;
 using SistemaOdonto.Api.Pacientes;
 using SistemaOdonto.Aplicacion;
@@ -38,6 +39,7 @@ app.MapGet("/api/salud", () => Results.Ok(new { estado = "ok" })).AllowAnonymous
 app.MapearAutenticacion();
 app.MapearPacientes();
 app.MapearAgenda();
+app.MapearCobros();
 
 await app.RunAsync();
 return 0;

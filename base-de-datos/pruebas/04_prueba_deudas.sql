@@ -121,8 +121,8 @@ BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Paciente (Nombre, Apellido, DNI) VALUES ('Paciente', 'Deuda', 'PRUEBA-DEUDA');
     SET @IdPac = SCOPE_IDENTITY();
-    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe, FechaCargo, Estado)
-    VALUES (@IdPac, 1, N'Cargado por error', 30000, DATEADD(DAY, -10, @Hoy), 'Anulado');
+    INSERT INTO Cargo (IdPaciente, IdUsuarioCreador, Descripcion, Importe, FechaCargo, Estado, MotivoAnulacion)
+    VALUES (@IdPac, 1, N'Cargado por error', 30000, DATEADD(DAY, -10, @Hoy), 'Anulado', N'Error de carga');
 
     IF EXISTS (SELECT 1 FROM vw_SaldoCargo WHERE IdPaciente = @IdPac)
         THROW 50999, 'El cargo anulado aparece en vw_SaldoCargo.', 1;

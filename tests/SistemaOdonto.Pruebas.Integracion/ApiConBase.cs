@@ -35,8 +35,12 @@ public sealed class ApiConBase : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Autenticacion:SolicitudesPorMinuto", "10000");
     }
 
+    // xUnit crea este objeto aunque todas las pruebas estén omitidas: sin servidor no se toca nada.
+    private static bool HayServidor => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(VariableServidor));
+
     public Task InitializeAsync()
     {
+        if (!HayServidor) return Task.CompletedTask;
         var codigo = Migraciones.Ejecutar(_cadena, crearBase: true, marcarExistentes: false, log: _ => { });
         if (codigo != 0) throw new InvalidOperationException("El migrador no pudo crear la base de prueba.");
         return Task.CompletedTask;
@@ -45,6 +49,7 @@ public sealed class ApiConBase : WebApplicationFactory<Program>, IAsyncLifetime
     async Task IAsyncLifetime.DisposeAsync()
     {
         await DisposeAsync();
+        if (!HayServidor) return;
         SqlConnection.ClearAllPools();
         await using var cn = new SqlConnection(_cadenaMaster);
         await cn.OpenAsync();

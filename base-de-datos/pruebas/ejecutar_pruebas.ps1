@@ -21,8 +21,12 @@ $ErrorActionPreference = 'Stop'
 [string[]]$auth = if ($Usuario) { '-U', $Usuario, '-P', $Clave } else { '-E' }
 
 if ($DatosMinimos) {
-    & sqlcmd -S $Servidor @auth -C -I -b -f 65001 -d $Base -i (Join-Path $PSScriptRoot 'datos_minimos.sql')
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudieron cargar los datos mínimos.' }
+    $salida = & sqlcmd -S $Servidor @auth -C -I -b -f 65001 -d $Base -i (Join-Path $PSScriptRoot 'datos_minimos.sql') 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        Write-Output $salida
+        if ($env:GITHUB_ACTIONS) { Write-Output "::error title=datos_minimos.sql::$(($salida.Trim() -split "`r?`n" | Select-Object -First 5) -join '%0A')" }
+        exit 1
+    }
 }
 $temporal = Join-Path ([IO.Path]::GetTempPath()) "pruebas_$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory $temporal | Out-Null

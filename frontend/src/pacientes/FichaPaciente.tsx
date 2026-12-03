@@ -79,7 +79,11 @@ export function FichaPaciente() {
       {p.deuda > 0 && (
         <div className={`aviso ${p.deudaVencida ? 'aviso--alerta' : 'aviso--info'}`}>
           Debe {formatoPesos(p.deuda)}
-          {p.deudaVencida && ' — deuda vencida: no se le pueden dar turnos nuevos hasta que la cancele.'}
+          {p.deudaVencida && ' — deuda vencida: no se le pueden dar turnos nuevos hasta que la cancele.'}{' '}
+          {/* La cuenta está al final de la ficha, después de toda la historia clínica. */}
+          <button type="button" className="boton--chico" onClick={() => document.getElementById('cuenta')?.scrollIntoView({ block: 'start' })}>
+            Ir a la cuenta
+          </button>
         </div>
       )}
 

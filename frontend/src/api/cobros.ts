@@ -108,8 +108,17 @@ export const nombresMedioContacto: Record<string, string> = {
   Otro: 'Otro',
 }
 
-/** Lee un importe escrito con coma o punto decimal ("1500,50"). NaN si no es un número. */
-export const leerImporte = (texto: string) => (texto.trim() === '' ? NaN : Number(texto.trim().replace(',', '.')))
+/**
+ * Lee un importe como se escribe en Argentina: punto para los miles y coma para los centavos
+ * ("25.000", "1.500,50", "$ 25000"). Un punto con 1 o 2 cifras detrás ("1500.5") se toma como decimal,
+ * porque así lo escribe quien está acostumbrado al teclado numérico. NaN si no es un importe.
+ */
+export function leerImporte(texto: string): number {
+  const limpio = texto.replace(/[\s$]/g, '')
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpio)) return Number(limpio.replace(/\./g, '').replace(',', '.'))
+  if (/^\d+([.,]\d{1,2})?$/.test(limpio)) return Number(limpio.replace(',', '.'))
+  return NaN
+}
 
 /** Redondeo a centavos, para no arrastrar errores de punto flotante al sumar. */
 export const centavos = (n: number) => Math.round(n * 100) / 100

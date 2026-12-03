@@ -4,9 +4,9 @@
 -- Lo corre preparar_demo.ps1 sobre una base de demo recién creada, que ya tiene a la odontóloga y a
 -- la recepcionista. Se niega a correr sobre una base que no se llame "...Demo..." o que ya tenga pacientes.
 --
--- Qué queda armado (las fechas se calculan desde hoy; si caen en fin de semana se corren a un día hábil):
---   - Horario de atención: lunes a viernes 9 a 13 y 15 a 19, desde hace tres meses hasta dentro de seis semanas
---     (y también hoy, aunque sea fin de semana, para poder mostrar el día).
+-- Qué queda armado (las fechas se calculan desde hoy; si no caen martes o jueves se corren al más cercano):
+--   - Horario de atención: martes y jueves de 6 a 14, como el consultorio, desde hace tres meses hasta dentro
+--     de seis semanas (y también hoy, sea el día que sea, para poder mostrar el día).
 --   - Agenda de hoy: dos pacientes ya atendidos (uno sin cobrar), uno que llegó y espera ("Anotar consulta"),
 --     y varios turnos más tarde, entre ellos un sobreturno.
 --   - Historia: controles mensuales de las últimas semanas, con trabajos, evolución y próximo control.
@@ -41,21 +41,23 @@ CREATE TABLE #Pac (
     Horario TIME, IdPaciente INT
 );
 INSERT INTO #Pac (N, Nombre, Apellido, DNI, Nacimiento, Telefono, Email, ObraSocial, Afiliado, PlanCob, Horario) VALUES
- (1,  N'Valentina', N'Sosa',      '90000001', DATEADD(YEAR, -14, @Hoy), '11 0000-0001', 'valentina.sosa@ejemplo.com', N'Medifé',        'DEMO-0001', N'Plata 460', '09:00'),
- (2,  N'Tomás',     N'Herrera',   '90000002', DATEADD(YEAR, -12, @Hoy), '11 0000-0002', NULL,                         N'Galeno',        'DEMO-0002', N'Oro',       '09:30'),
- (3,  N'Martina',   N'López',     '90000003', DATEADD(YEAR, -16, @Hoy), '11 0000-0003', 'martina.lopez@ejemplo.com',  N'OSDE',          'DEMO-0003', N'210',       '10:00'),
- (4,  N'Julián',    N'Castro',    '90000004', DATEADD(YEAR, -35, @Hoy), '11 0000-0004', 'julian.castro@ejemplo.com',  NULL,             NULL,        NULL,         '10:30'),
- (5,  N'Camila',    N'Benítez',   '90000005', DATEADD(YEAR, -28, @Hoy), '11 0000-0005', 'camila.benitez@ejemplo.com', N'Swiss Medical', 'DEMO-0005', N'SMG20',     '11:00'),
- (6,  N'Mateo',     N'Romero',    '90000006', DATEADD(YEAR, -10, @Hoy), '11 0000-0006', NULL,                         N'Medifé',        'DEMO-0006', N'Oro',       '11:30'),
- (7,  N'Sofía',     N'Medina',    '90000007', DATEADD(YEAR, -22, @Hoy), '11 0000-0007', 'sofia.medina@ejemplo.com',   NULL,             NULL,        NULL,         '12:00'),
- (8,  N'Lucas',     N'Giménez',   '90000008', DATEADD(YEAR, -40, @Hoy), '11 0000-0008', 'lucas.gimenez@ejemplo.com',  NULL,             NULL,        NULL,         '12:30'),
- (9,  N'Paula',     N'Acosta',    '90000009', DATEADD(YEAR, -17, @Hoy), '11 0000-0009', NULL,                         N'Galeno',        'DEMO-0009', N'Plata',     '15:00'),
- (10, N'Bruno',     N'Pereyra',   '90000010', DATEADD(YEAR, -13, @Hoy), '11 0000-0010', NULL,                         N'OSDE',          'DEMO-0010', N'310',       '15:30'),
- (11, N'Lara',      N'Domínguez', '90000011', DATEADD(YEAR, -30, @Hoy), '11 0000-0011', 'lara.dominguez@ejemplo.com', NULL,             NULL,        NULL,         '16:00'),
- (12, N'Nicolás',   N'Ruiz',      '90000012', DATEADD(YEAR, -9,  @Hoy), '11 0000-0012', NULL,                         N'Medifé',        'DEMO-0012', N'Bronce 270','16:30');
+ (1,  N'Valentina', N'Sosa',      '90000001', DATEADD(YEAR, -14, @Hoy), '11 0000-0001', 'valentina.sosa@ejemplo.com', N'Medifé',        'DEMO-0001', N'Plata 460', '07:00'),
+ (2,  N'Tomás',     N'Herrera',   '90000002', DATEADD(YEAR, -12, @Hoy), '11 0000-0002', NULL,                         N'Galeno',        'DEMO-0002', N'Oro',       '07:30'),
+ (3,  N'Martina',   N'López',     '90000003', DATEADD(YEAR, -16, @Hoy), '11 0000-0003', 'martina.lopez@ejemplo.com',  N'OSDE',          'DEMO-0003', N'210',       '08:00'),
+ (4,  N'Julián',    N'Castro',    '90000004', DATEADD(YEAR, -35, @Hoy), '11 0000-0004', 'julian.castro@ejemplo.com',  NULL,             NULL,        NULL,         '08:30'),
+ (5,  N'Camila',    N'Benítez',   '90000005', DATEADD(YEAR, -28, @Hoy), '11 0000-0005', 'camila.benitez@ejemplo.com', N'Swiss Medical', 'DEMO-0005', N'SMG20',     '09:00'),
+ (6,  N'Mateo',     N'Romero',    '90000006', DATEADD(YEAR, -10, @Hoy), '11 0000-0006', NULL,                         N'Medifé',        'DEMO-0006', N'Oro',       '09:30'),
+ (7,  N'Sofía',     N'Medina',    '90000007', DATEADD(YEAR, -22, @Hoy), '11 0000-0007', 'sofia.medina@ejemplo.com',   NULL,             NULL,        NULL,         '10:00'),
+ (8,  N'Lucas',     N'Giménez',   '90000008', DATEADD(YEAR, -40, @Hoy), '11 0000-0008', 'lucas.gimenez@ejemplo.com',  NULL,             NULL,        NULL,         '10:30'),
+ (9,  N'Paula',     N'Acosta',    '90000009', DATEADD(YEAR, -17, @Hoy), '11 0000-0009', NULL,                         N'Galeno',        'DEMO-0009', N'Plata',     '11:00'),
+ (10, N'Bruno',     N'Pereyra',   '90000010', DATEADD(YEAR, -13, @Hoy), '11 0000-0010', NULL,                         N'OSDE',          'DEMO-0010', N'310',       '11:30'),
+ (11, N'Lara',      N'Domínguez', '90000011', DATEADD(YEAR, -30, @Hoy), '11 0000-0011', 'lara.dominguez@ejemplo.com', NULL,             NULL,        NULL,         '12:00'),
+ (12, N'Nicolás',   N'Ruiz',      '90000012', DATEADD(YEAR, -9,  @Hoy), '11 0000-0012', NULL,                         N'Medifé',        'DEMO-0012', N'Bronce 270','12:30');
 
 INSERT INTO Paciente (Nombre, Apellido, DNI, FechaNacimiento, Telefono, Email, ObraSocial, NumeroAfiliado, PlanCobertura, Localidad)
-SELECT Nombre, Apellido, DNI, Nacimiento, Telefono, Email, ObraSocial, Afiliado, PlanCob, N'Localidad Demo' FROM #Pac ORDER BY N;
+-- Se corre el cumpleaños entre 40 y 359 días para atrás: la edad no cambia y no cumplen todos hoy.
+SELECT Nombre, Apellido, DNI, DATEADD(DAY, -(N * 29 + 11), Nacimiento), Telefono, Email, ObraSocial, Afiliado, PlanCob, N'Localidad Demo'
+FROM #Pac ORDER BY N;
 
 UPDATE p SET IdPaciente = x.IdPaciente FROM #Pac p JOIN Paciente x ON x.DNI = p.DNI;
 
@@ -81,11 +83,15 @@ Fechas AS (
     SELECT CAST(DATEADD(DAY, D, @Hoy) AS DATETIME2) AS Fecha, D FROM Dias
 )
 INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin, Estado)
-SELECT @Odontologa, @Recepcion, DATEADD(HOUR, b.Desde, f.Fecha), DATEADD(HOUR, b.Hasta, f.Fecha), 'Disponible'
+SELECT @Odontologa, @Recepcion, DATEADD(HOUR, 6, f.Fecha), DATEADD(HOUR, 14, f.Fecha), 'Disponible'
 FROM Fechas f
-CROSS JOIN (VALUES (9, 13), (15, 19)) b (Desde, Hasta)
-WHERE DATEDIFF(DAY, '19000101', f.Fecha) % 7 < 5   -- 1900-01-01 fue lunes: 0..4 = lunes a viernes
+WHERE DATEDIFF(DAY, '19000101', f.Fecha) % 7 IN (1, 3)   -- 1900-01-01 fue lunes: 1 = martes, 3 = jueves
    OR f.D = 0;
+
+-- Cuántos días correr una fecha para que caiga martes o jueves, según el día de la semana (0 = lunes):
+-- Atras para el pasado, Adelante para el futuro.
+CREATE TABLE #Correr (DiaSemana INT PRIMARY KEY, Atras INT, Adelante INT);
+INSERT INTO #Correr VALUES (0, -4, 1), (1, 0, 0), (2, -1, 1), (3, 0, 0), (4, -1, 4), (5, -2, 3), (6, -3, 2);
 
 ------------------------------------------------------------------
 -- Turnos y lo que pasó en cada uno
@@ -152,15 +158,15 @@ INSERT INTO #Visita (N, Dias, Asistencia, Cancelado, Sobreturno) VALUES
  (1,  28,  'Pendiente', NULL, 0),
  (2,  28,  'Pendiente', NULL, 0);
 
--- Fecha y hora de cada turno: el horario del paciente (el sobreturno, el de Nicolás), corrido a día hábil.
+-- Fecha y hora de cada turno: el horario del paciente (el sobreturno, el de Nicolás), corrido a martes o jueves.
 UPDATE v SET Fecha = DATEADD(MINUTE, DATEDIFF(MINUTE, '00:00', h.Horario), CAST(f.Dia AS DATETIME2))
 FROM #Visita v
 CROSS APPLY (SELECT DATEADD(DAY, v.Dias, @Hoy) AS Base) b
-CROSS APPLY (SELECT DATEDIFF(DAY, '19000101', b.Base) % 7 AS DiaSemana) s
+JOIN #Correr c ON c.DiaSemana = DATEDIFF(DAY, '19000101', b.Base) % 7
 CROSS APPLY (SELECT CASE
-        WHEN v.Dias = 0 OR s.DiaSemana < 5 THEN b.Base
-        WHEN v.Dias < 0 THEN DATEADD(DAY, 4 - s.DiaSemana, b.Base)   -- sábado/domingo -> viernes anterior
-        ELSE DATEADD(DAY, 7 - s.DiaSemana, b.Base)                    -- sábado/domingo -> lunes siguiente
+        WHEN v.Dias = 0 THEN b.Base
+        WHEN v.Dias < 0 THEN DATEADD(DAY, c.Atras, b.Base)
+        ELSE DATEADD(DAY, c.Adelante, b.Base)
     END AS Dia) f
 CROSS APPLY (SELECT p.Horario FROM #Pac p WHERE p.N = CASE WHEN v.Sobreturno = 1 THEN 12 ELSE v.N END) h;
 
@@ -212,11 +218,11 @@ BEGIN
                           FechaProximoControl, ObservacionesProximoControl, IdUsuarioRegistro, FechaHoraRegistro,
                           SinCargo, MotivoSinCargo)
     VALUES (@Paciente, @Odontologa, @Turno, @Fecha, @Motivo, @Evolucion,
-            -- el próximo control cae en un día hábil
+            -- el próximo control cae martes o jueves
             CASE WHEN @ProximoDias IS NULL THEN NULL
-                 ELSE (SELECT CASE WHEN x.DiaSemana < 5 THEN x.Dia ELSE DATEADD(DAY, 7 - x.DiaSemana, x.Dia) END
-                       FROM (SELECT d.Dia, DATEDIFF(DAY, '19000101', d.Dia) % 7 AS DiaSemana
-                             FROM (SELECT DATEADD(DAY, @ProximoDias, @Hoy) AS Dia) d) x) END,
+                 ELSE (SELECT DATEADD(DAY, c.Adelante, d.Dia)
+                       FROM (SELECT DATEADD(DAY, @ProximoDias, @Hoy) AS Dia) d
+                       JOIN #Correr c ON c.DiaSemana = DATEDIFF(DAY, '19000101', d.Dia) % 7) END,
             @NotaProximo, @Odontologa, SYSDATETIME(),
             IIF(@SinCargo IS NULL, 0, 1), @SinCargo);
     SET @Consulta = SCOPE_IDENTITY();

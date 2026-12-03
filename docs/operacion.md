@@ -112,6 +112,7 @@ Ambas usuarias dan, mueven y cancelan turnos y registran la llegada.
 Ambas usuarias cobran. Todo se hace desde la **cuenta** en la ficha del paciente; la sección "Cobros y deudas" lista deudores y transferencias sin factura.
 
 - **Cargos** (lo que el paciente debe): concepto, importe y fecha. Sin fecha queda la de hoy; una fecha anterior sirve para pasar deudas de las fichas en papel. Nunca futura.
+- **Importes:** se escriben como en Argentina, con punto para los miles y coma para los centavos ("25.000", "1.500,50"). "1500.5" (punto con 1 o 2 cifras) también se toma como decimal.
 - **Pagos:** importe, efectivo o transferencia. Al cobrar, recepción **elige a mano** a qué cargos va y cuánto a cada uno (decisión del cliente). Lo que no se aplica queda **a favor** y se aplica después con "Aplicar a cargos". "Quitar" deshace una aplicación.
 - **Deuda vencida:** saldo de cargos con más de 3 días. Con deuda vencida no se dan turnos nuevos.
 - **Anular** un cargo o un pago pide el motivo y no se deshace. No se borra nada: queda tachado con su motivo, y todo pasa por `Auditoria`. Anular un cargo pagado deja esa plata a favor; anular un pago aplicado hace que esos cargos vuelvan a deberse (migración 12).

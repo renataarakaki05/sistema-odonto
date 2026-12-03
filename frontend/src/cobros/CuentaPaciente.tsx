@@ -56,7 +56,7 @@ export function CuentaPaciente({ idPaciente, version = 0, alCambiar }: { idPacie
   }
 
   return (
-    <section className="bloque" aria-label="Cuenta">
+    <section className="bloque" aria-label="Cuenta" id="cuenta">
       <div className="barra">
         <h3>Cuenta</h3>
         <div className="acciones">

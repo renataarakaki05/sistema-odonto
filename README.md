@@ -76,7 +76,7 @@ Para mostrar el sistema sin datos reales hay una base aparte, `SistemaOdontologi
 ```
 
 Se ingresa como `odontologa@ejemplo.com` o `recepcion@ejemplo.com`, con la contraseña elegida al prepararla. La demo trae:
-- la agenda de hoy: pacientes atendidos, uno que llegó y espera su consulta, y un sobreturno;
+- el horario del consultorio (martes y jueves de 6 a 14) y la agenda de hoy: pacientes atendidos, uno que llegó y espera su consulta, y un sobreturno;
 - controles de los últimos meses;
 - pagos parciales, una deuda vencida (a ese paciente no se le puede dar turno), saldo a favor y una transferencia sin factura.
 

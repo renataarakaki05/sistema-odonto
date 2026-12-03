@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { obtenerAgenda, type Disponibilidad, type Turno } from '../api/agenda'
 import { diaLargo, fechaLarga, hora, leerFecha, lunesDe, mismoDia, sumarDias, textoDia, textoMomento } from '../comun/fechas'
 import { useAhora } from '../comun/useAhora'
@@ -121,6 +121,17 @@ function Semana({ lunes, ahora, disponibilidades, turnos, todosLosTurnos, alCamb
 type PropsDia = { dia: Date; ahora: Date; horarios: Disponibilidad[]; turnos: Turno[]; huecos: Hueco[]; alCambiar: () => void }
 
 function Dia({ dia, ahora, horarios, turnos, huecos, alCambiar }: PropsDia) {
+  const esHoy = mismoDia(dia, ahora)
+  const referencia = useRef<HTMLElement>(null)
+
+  // En el celular los días van uno abajo del otro: al abrir la semana, se baja hasta hoy si no se ve.
+  // En pantalla ancha (días lado a lado) hoy ya está a la vista y no se mueve nada.
+  useEffect(() => {
+    const elemento = referencia.current
+    if (!esHoy || !elemento?.scrollIntoView) return
+    if (elemento.getBoundingClientRect().top > window.innerHeight * 0.6) elemento.scrollIntoView({ block: 'start' })
+  }, [esHoy])
+
   // Turnos y horarios libres intercalados por hora.
   const filas = [
     ...turnos.map((t) => ({ momento: leerFecha(t.inicio), turno: t, hueco: null })),
@@ -128,10 +139,10 @@ function Dia({ dia, ahora, horarios, turnos, huecos, alCambiar }: PropsDia) {
   ].sort((a, b) => a.momento.getTime() - b.momento.getTime())
 
   return (
-    <article className="dia" aria-label={diaLargo(dia)}>
+    <article className="dia" aria-label={diaLargo(dia)} ref={referencia}>
       <h3>
         {diaLargo(dia)}
-        {mismoDia(dia, ahora) && <span className="etiqueta etiqueta--hoy">Hoy</span>}
+        {esHoy && <span className="etiqueta etiqueta--hoy">Hoy</span>}
       </h3>
       <p className="suave pequeno">
         {horarios.length === 0

@@ -132,6 +132,36 @@ describe('App', () => {
     expect(screen.getByLabelText('Contraseña')).toBeInTheDocument()
   })
 
+  it('si la sesión vence mientras trabaja, vuelve al ingreso con un aviso y después a la misma pantalla', async () => {
+    const usuario = userEvent.setup()
+    window.history.pushState({}, '', '/cobros')
+    let vencida = true
+    const vacio = (datos: unknown) => () => (vencida ? new Response('', { status: 401 }) : json(datos))
+    simularApi({
+      'GET /api/auth/yo': () => json(ana),
+      'GET /api/consultas/sin-cobrar': vacio([]),
+      'GET /api/cobros/deudores': vacio([]),
+      'GET /api/cobros/transferencias-sin-factura': vacio([]),
+      'POST /api/auth/ingresar': () => json({ paso: 'codigo' }),
+      'POST /api/auth/codigo': () => {
+        vencida = false
+        return json(ana)
+      },
+    })
+    render(<App />)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Tu sesión venció')
+    await usuario.type(screen.getByLabelText('Email'), 'ana@ejemplo.com')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'clave-larga-123')
+    await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
+    await usuario.type(await screen.findByLabelText('Código'), '123456')
+    await usuario.click(screen.getByRole('button', { name: 'Verificar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Cobros y deudas' })).toBeInTheDocument()
+    expect(await screen.findByText('Nadie debe nada.')).toBeInTheDocument()
+    window.history.pushState({}, '', '/')
+  })
+
   it('salir cierra la sesión y vuelve al ingreso', async () => {
     const usuario = userEvent.setup()
     const llamadas = simularApi({

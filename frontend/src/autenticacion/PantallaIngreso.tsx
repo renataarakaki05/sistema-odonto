@@ -14,7 +14,7 @@ type Paso = 'contrasena' | 'configurar-app' | 'codigo'
 const mensajeDe = (e: unknown) => (e instanceof ErrorApi ? e.message : 'Ocurrió un error inesperado.')
 
 /** Ingreso en dos pasos: contraseña y código de la app de autenticación (que se configura la primera vez). */
-export function PantallaIngreso({ alIngresar }: { alIngresar: (usuario: Usuario) => void }) {
+export function PantallaIngreso({ aviso, alIngresar }: { aviso?: string; alIngresar: (usuario: Usuario) => void }) {
   const [paso, setPaso] = useState<Paso>('contrasena')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -37,6 +37,11 @@ export function PantallaIngreso({ alIngresar }: { alIngresar: (usuario: Usuario)
   return (
     <main className="ingreso">
       <h1>Consultorio odontológico</h1>
+      {aviso && paso === 'contrasena' && !error && (
+        <p className="aviso aviso--info" role="status">
+          {aviso}
+        </p>
+      )}
       {paso === 'contrasena' && (
         <FormularioContrasena enviando={enviando} alEnviar={(email, clave) => ejecutar(async () => setPaso(await ingresar(email, clave)))} />
       )}

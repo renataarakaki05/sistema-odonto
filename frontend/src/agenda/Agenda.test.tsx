@@ -63,6 +63,22 @@ describe('Agenda', () => {
     expect(libres.map((h) => h.inicio.getHours() * 100 + h.inicio.getMinutes())).toEqual([830, 1000])
   })
 
+  it('en el celular baja hasta hoy si no se ve al abrir la semana', async () => {
+    vi.setSystemTime(new Date(2030, 0, 8, 8, 0)) // martes
+    const desplazar = vi.fn()
+    Element.prototype.scrollIntoView = desplazar
+    // Días uno abajo del otro: todos empiezan más abajo de lo que se ve.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 2000 } as DOMRect)
+    simularApi({ [semana]: () => json(agenda([turno()])) })
+    renderizarEn('/agenda')
+
+    const hoy = await screen.findByRole('article', { name: /martes 8/ })
+    // @ts-expect-error jsdom no lo implementa: se quita lo que puso la prueba antes de comprobar
+    delete Element.prototype.scrollIntoView
+    expect(desplazar).toHaveBeenCalledTimes(1)
+    expect(desplazar.mock.contexts[0]).toBe(hoy)
+  })
+
   it('muestra la semana con turnos, etiquetas y horarios libres', async () => {
     simularApi({ [semana]: () => json(agenda([turno(), turno({ id: 6, cantidadAlertas: 0, tieneConflictoHorario: true, inicio: '2030-01-08T10:00:00', fin: '2030-01-08T10:30:00', paciente: 'Paz, Juan' })])) })
     renderizarEn('/agenda?semana=2030-01-07')

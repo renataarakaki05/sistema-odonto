@@ -29,6 +29,19 @@ const mensajesPorEstado: Record<number, string> = {
   429: 'Demasiados intentos. Esperá un minuto y probá de nuevo.',
 }
 
+let alVencerSesion: (() => void) | null = null
+
+/**
+ * Avisa cuando la API rechaza un pedido porque la sesión venció (o se cerró en otro lado), para volver al
+ * ingreso en lugar de mostrar "No autorizado" en cada pantalla. Devuelve la función para dejar de escuchar.
+ */
+export function escucharSesionVencida(accion: () => void): () => void {
+  alVencerSesion = accion
+  return () => {
+    if (alVencerSesion === accion) alVencerSesion = null
+  }
+}
+
 /**
  * Pedido a la API del mismo sitio. La sesión viaja en una cookie HttpOnly que maneja el navegador:
  * el código del frontend nunca ve ni guarda tokens.
@@ -46,6 +59,8 @@ export async function pedir<T>(url: string, opciones: { metodo?: string; cuerpo?
   }
 
   if (!respuesta.ok) {
+    // En el ingreso, un 401 es "contraseña o código incorrecto": eso lo maneja la pantalla de ingreso.
+    if (respuesta.status === 401 && !url.startsWith('/api/auth/')) alVencerSesion?.()
     try {
       const problema: unknown = await respuesta.json()
       if (typeof problema === 'object' && problema !== null && 'detail' in problema && typeof problema.detail === 'string')

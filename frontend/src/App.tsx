@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
 import { salir, usuarioActual, type Usuario } from './api/autenticacion'
-import { ErrorApi } from './api/cliente'
+import { ErrorApi, escucharSesionVencida } from './api/cliente'
 import { FormularioTurno } from './agenda/FormularioTurno'
 import { Horarios } from './agenda/Horarios'
 import { VistaAgenda } from './agenda/VistaAgenda'
@@ -13,10 +13,24 @@ import { ListaPacientes } from './pacientes/ListaPacientes'
 
 const nombresRol: Record<Usuario['rol'], string> = { Odontologa: 'Odontóloga', Recepcionista: 'Recepcionista' }
 
-type Estado = { tipo: 'cargando' } | { tipo: 'sin-sesion' } | { tipo: 'con-sesion'; usuario: Usuario } | { tipo: 'error'; mensaje: string }
+type Estado =
+  | { tipo: 'cargando' }
+  | { tipo: 'sin-sesion'; aviso?: string }
+  | { tipo: 'con-sesion'; usuario: Usuario }
+  | { tipo: 'error'; mensaje: string }
 
 function App() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
+  const conSesion = estado.tipo === 'con-sesion'
+
+  // Si la sesión vence mientras se trabaja, se vuelve al ingreso. La dirección no cambia, así que
+  // al ingresar de nuevo se sigue en la misma pantalla.
+  useEffect(() => {
+    if (!conSesion) return
+    return escucharSesionVencida(() =>
+      setEstado({ tipo: 'sin-sesion', aviso: 'Tu sesión venció. Ingresá de nuevo para seguir donde estabas.' }),
+    )
+  }, [conSesion])
 
   useEffect(() => {
     let vigente = true
@@ -46,7 +60,7 @@ function App() {
         </p>
       )
     case 'sin-sesion':
-      return <PantallaIngreso alIngresar={(usuario) => setEstado({ tipo: 'con-sesion', usuario })} />
+      return <PantallaIngreso aviso={estado.aviso} alIngresar={(usuario) => setEstado({ tipo: 'con-sesion', usuario })} />
   }
 
   return (

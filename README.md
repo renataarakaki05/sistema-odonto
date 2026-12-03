@@ -46,10 +46,11 @@ tests/
 frontend/                        Aplicación web (React + TypeScript)
 .github/workflows/ci.yml         Integración continua
 base-de-datos/
-  01_esquema_actual.sql   Esquema completo y vigente: 23 tablas, restricciones y triggers
+  01_esquema_actual.sql   Esquema completo y vigente: 25 tablas, restricciones y triggers
   NN_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
   pruebas/                160 pruebas: turnos, disponibilidad, pagos, deudas, consultas, historia clínica, permisos, auditoría y odontograma (no dejan datos)
   mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
+  demo/                   Base de demostración con pacientes y un día de consultorio ficticios
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes
   resultados-pruebas.md   Qué controla hoy la base y qué falta
@@ -64,6 +65,22 @@ cd frontend; npm install; npm run dev                                # http://lo
 ```
 
 En desarrollo, Vite redirige `/api` a la API, así que ambos se ven como un mismo sitio. Para entrar hace falta crear una usuaria ([docs/operacion.md](docs/operacion.md#usuarias-e-inicio-de-sesión)).
+
+## Demo con datos ficticios
+
+Para mostrar el sistema sin datos reales hay una base aparte, `SistemaOdontologico_Demo`:
+
+```powershell
+.\base-de-datos\demo\preparar_demo.ps1      # crea la base, las dos usuarias (pide sus contraseñas) y los datos
+.\base-de-datos\demo\iniciar_demo.ps1       # abre la API y la pantalla contra la base de demo
+```
+
+Se ingresa como `odontologa@ejemplo.com` o `recepcion@ejemplo.com`. La primera vez, cada una configura la app de autenticación. La demo trae:
+- la agenda de hoy: pacientes atendidos, uno que llegó y espera su consulta, y un sobreturno;
+- controles de los últimos meses;
+- pagos parciales, una deuda vencida (a ese paciente no se le puede dar turno), saldo a favor y una transferencia sin factura.
+
+Las fechas se calculan desde el día en que se arma. Para repetir la demo desde cero, usar `preparar_demo.ps1 -Reemplazar`. Los scripts se niegan a tocar una base que no se llame "...Demo...".
 
 ## Cómo crear la base
 

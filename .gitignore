@@ -1,6 +1,10 @@
 # Archivos reales de pacientes (fotos, firmas, comprobantes): datos de salud, nunca al repositorio
 archivos/
 
+# Documentos del consultorio (aranceles, convenios con obras sociales): no son públicos
+*.xlsx
+*.xls
+
 # Backups de la base
 *.bak
 

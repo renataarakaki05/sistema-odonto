@@ -18,10 +18,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-[string[]]$auth = if ($Usuario) { '-U', $Usuario, '-P', $Clave } else { '-E' }
+$opciones = New-Object System.Collections.Generic.List[string]
+$opciones.AddRange([string[]]@('-S', $Servidor, '-C', '-I', '-b'))
+if ($Usuario) { $opciones.AddRange([string[]]@('-U', $Usuario, '-P', $Clave)) } else { $opciones.Add('-E') }
+# El sqlcmd de Windows necesita -f 65001 para leer UTF-8; go-sqlcmd (Linux) ya lo hace y no acepta -f.
+if (-not $IsLinux -and -not $IsMacOS) { $opciones.AddRange([string[]]@('-f', '65001')) }
+$opciones = $opciones.ToArray()
 
 if ($DatosMinimos) {
-    $salida = & sqlcmd -S $Servidor @auth -C -I -b -f 65001 -d $Base -i (Join-Path $PSScriptRoot 'datos_minimos.sql') 2>&1 | Out-String
+    $salida = & sqlcmd @opciones -d $Base -i (Join-Path $PSScriptRoot 'datos_minimos.sql') 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         Write-Output $salida
         if ($env:GITHUB_ACTIONS) { Write-Output "::error title=datos_minimos.sql::$(($salida.Trim() -split "`r?`n" | Select-Object -First 5) -join '%0A')" }
@@ -38,7 +43,7 @@ try {
         $copia = Join-Path $temporal $suite.Name
         [IO.File]::WriteAllText($copia, $texto, (New-Object Text.UTF8Encoding $false))
 
-        $salida = & sqlcmd -S $Servidor @auth -C -I -b -f 65001 -i $copia 2>&1 | Out-String
+        $salida = & sqlcmd @opciones -i $copia 2>&1 | Out-String
         $codigo = $LASTEXITCODE
         $ok = ([regex]::Matches($salida, '\bOK\b')).Count
         $fallas = ([regex]::Matches($salida, '\bFALLA\b')).Count

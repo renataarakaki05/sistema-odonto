@@ -47,10 +47,35 @@ sqlcmd -S ".\SQLEXPRESS" -E -C -i base-de-datos\mantenimiento\crear_usuario_apli
 
 Las 14 pruebas de permisos están en [resultados-pruebas.md](resultados-pruebas.md).
 
+## Migrador
+
+`src/SistemaOdonto.Migrador` (DbUp) aplica los scripts de `base-de-datos/`, que se embeben al compilar. Registra lo aplicado en `control.MigracionAplicada`; el esquema `control` queda fuera del alcance de `rol_aplicacion` y del export.
+
+```powershell
+dotnet run --project src/SistemaOdonto.Migrador -- --cadena "Server=.\SQLEXPRESS;Database=SistemaOdontologico;Integrated Security=true;TrustServerCertificate=true"
+```
+
+- **Base vacía** (con `--crear-base` la crea, con intercalación `Modern_Spanish_CI_AS`): ejecuta `01_esquema_actual.sql` y registra todas las migraciones como aplicadas, porque ese script ya las incluye.
+- **Base con historial**: ejecuta solo las migraciones nuevas, en orden.
+- **Base con tablas pero sin historial**: se niega, salvo con `--marcar-existentes`, que registra las migraciones como aplicadas sin ejecutarlas. Así se dio de alta la base local (con las migraciones 02 a 10 ya aplicadas a mano).
+
+Quita las líneas `CREATE DATABASE`/`USE SistemaOdontologico` de los scripts, para poder usar otro nombre de base y porque Azure SQL no admite `USE`.
+
+## Pruebas SQL
+
+```powershell
+.\base-de-datos\pruebas\ejecutar_pruebas.ps1                                   # base real
+.\base-de-datos\pruebas\ejecutar_pruebas.ps1 -Base OtraBase -DatosMinimos      # base recién creada
+```
+
+Reemplaza el `USE` de cada suite por la base indicada y sale con error si alguna prueba falla. `-DatosMinimos` carga `datos_minimos.sql` (usuaria y consulta ficticias) en una base vacía.
+
+GitHub Actions (`.github/workflows/ci.yml`) compila y corre las pruebas .NET, y en un contenedor de SQL Server crea la base con el migrador y corre las 139 pruebas SQL en cada push.
+
 ## Cambios en el esquema
 
-1. Escribir la migración numerada (`base-de-datos/0N_migracion_*.sql`), en una sola transacción.
-2. Probarla en una base temporal creada con `01_esquema_actual.sql`, con todas las pruebas.
-3. Aplicarla a la base real y volver a correr las pruebas.
+1. Escribir la migración numerada (`base-de-datos/NN_migracion_*.sql`), en una sola transacción.
+2. Probarla en una base temporal creada con el migrador (`--crear-base`) y aplicándola encima, con todas las pruebas.
+3. Aplicarla a la base real con el migrador y volver a correr las pruebas.
 4. Reexportar el esquema: `powershell -ExecutionPolicy Bypass -File base-de-datos\mantenimiento\exportar_esquema.ps1`.
 5. Verificar que `01_esquema_actual.sql` crea una base igual a la real (misma cantidad de tablas, triggers, claves, permisos, etc.) y que las pruebas pasan sobre ella.

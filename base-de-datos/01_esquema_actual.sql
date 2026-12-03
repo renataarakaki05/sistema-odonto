@@ -1,6 +1,6 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 23:39.
+-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 23:39.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 a 09.
+-- Incluye las migraciones 02 a 10.
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;

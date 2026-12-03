@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SistemaOdonto.Api/SistemaOdonto.Api.csproj" />
+    <Project Path="src/SistemaOdonto.Aplicacion/SistemaOdonto.Aplicacion.csproj" />
+    <Project Path="src/SistemaOdonto.Dominio/SistemaOdonto.Dominio.csproj" />
+    <Project Path="src/SistemaOdonto.Infraestructura/SistemaOdonto.Infraestructura.csproj" />
+    <Project Path="src/SistemaOdonto.Migrador/SistemaOdonto.Migrador.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SistemaOdonto.Pruebas/SistemaOdonto.Pruebas.csproj" />
+  </Folder>
+</Solution>

@@ -31,7 +31,7 @@ $o.ScriptSchema = $true; $o.ScriptData = $false; $o.DriAll = $true; $o.Indexes =
 $o.Triggers = $true; $o.Default = $true; $o.IncludeHeaders = $false
 $o.WithDependencies = $true; $o.NoCollation = $true
 
-$ultima = Get-ChildItem $raiz -Filter '0*_migracion_*.sql' | Sort-Object Name | Select-Object -Last 1
+$ultima = Get-ChildItem $raiz -Filter '*_migracion_*.sql' | Where-Object { $_.Name -match '^\d{2}_' } | Sort-Object Name | Select-Object -Last 1
 $nroUltima = $ultima.Name.Substring(0, 2)
 
 $out = New-Object System.Collections.Generic.List[string]
@@ -50,7 +50,7 @@ function Add-Script($lineas) {
 }
 
 # Tablas (con restricciones, índices y triggers), en orden de dependencias.
-$tablas = [Microsoft.SqlServer.Management.Smo.SqlSmoObject[]]@($db.Tables | Where-Object { -not $_.IsSystemObject })
+$tablas = [Microsoft.SqlServer.Management.Smo.SqlSmoObject[]]@($db.Tables | Where-Object { -not $_.IsSystemObject -and $_.Schema -ne 'control' })
 Add-Script $scr.EnumScript($tablas)
 
 $po = New-Object Microsoft.SqlServer.Management.Smo.ScriptingOptions

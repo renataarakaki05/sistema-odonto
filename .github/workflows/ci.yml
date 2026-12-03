@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dotnet:
+    name: Compilar y pruebas .NET
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build SistemaOdonto.slnx -c Release
+      - run: dotnet test SistemaOdonto.slnx -c Release --no-build
+
+  base-de-datos:
+    name: Migrador y pruebas SQL
+    runs-on: ubuntu-latest
+    env:
+      # Contenedor efímero que solo vive durante el job: no es una credencial real.
+      CLAVE_SA: Ci_Prueba_2026!
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Ci_Prueba_2026!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Ci_Prueba_2026!' -C -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Instalar sqlcmd
+        run: |
+          if ! command -v sqlcmd >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y sqlcmd
+          fi
+          sqlcmd --version || true
+      - name: Crear la base con el migrador
+        run: >-
+          dotnet run --project src/SistemaOdonto.Migrador -c Release --
+          --crear-base
+          --cadena "Server=localhost,1433;Database=SistemaOdontologico_CI;User Id=sa;Password=$CLAVE_SA;TrustServerCertificate=true"
+      - name: Volver a correr el migrador (debe quedar al día)
+        run: >-
+          dotnet run --project src/SistemaOdonto.Migrador -c Release --no-build --
+          --cadena "Server=localhost,1433;Database=SistemaOdontologico_CI;User Id=sa;Password=$CLAVE_SA;TrustServerCertificate=true"
+      - name: Pruebas SQL
+        shell: pwsh
+        run: ./base-de-datos/pruebas/ejecutar_pruebas.ps1 -Servidor localhost -Base SistemaOdontologico_CI -Usuario sa -Clave $env:CLAVE_SA -DatosMinimos

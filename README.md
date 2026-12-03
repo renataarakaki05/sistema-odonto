@@ -2,7 +2,7 @@
 
 Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y una recepcionista) que reemplaza las fichas en papel y la agenda en Google Calendar. Centraliza pacientes, historia clínica, cuestionarios médicos, turnos, consultas, procedimientos, cobros, deudas y comprobantes.
 
-> Proyecto en desarrollo. Por ahora está construida la base de datos; el backend y el frontend vienen después.
+> Proyecto en desarrollo. La base de datos está construida y probada; el backend (ASP.NET Core) está en su estructura inicial y el frontend (React + TypeScript) viene después. Se va a publicar en Azure.
 
 ## Funcionalidades previstas
 
@@ -17,6 +17,9 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 
 ## Tecnologías
 
+- Backend: C# / ASP.NET Core (.NET 10), en capas: Api, Aplicación, Dominio, Infraestructura
+- Migraciones: DbUp, con los mismos scripts numerados de `base-de-datos/`
+- CI: GitHub Actions compila, corre las pruebas .NET y crea la base en un contenedor de SQL Server para correr las pruebas SQL
 - SQL Server Express + SQL Server Management Studio
 - PowerShell + Programador de tareas de Windows: backups diarios verificados (Express no trae SQL Server Agent)
 - Seguridad: la aplicación usa un rol con permisos mínimos (no puede borrar historia, tocar la auditoría ni cambiar la estructura)
@@ -25,9 +28,18 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 ## Estructura
 
 ```
+src/
+  SistemaOdonto.Api              API web (ASP.NET Core)
+  SistemaOdonto.Aplicacion       Casos de uso
+  SistemaOdonto.Dominio          Entidades y reglas
+  SistemaOdonto.Infraestructura  Acceso a datos y servicios externos
+  SistemaOdonto.Migrador         Crea la base o aplica las migraciones pendientes (DbUp)
+tests/
+  SistemaOdonto.Pruebas          Pruebas .NET (xUnit)
+.github/workflows/ci.yml         Integración continua
 base-de-datos/
-  01_esquema_actual.sql   Esquema completo y vigente: 19 tablas, restricciones y triggers
-  02_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
+  01_esquema_actual.sql   Esquema completo y vigente: 23 tablas, restricciones y triggers
+  NN_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
   pruebas/                139 pruebas: turnos, disponibilidad, pagos, deudas, consultas, permisos, auditoría y odontograma (no dejan datos)
   mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
 docs/
@@ -38,8 +50,13 @@ docs/
 
 ## Cómo crear la base
 
-1. Abrir `base-de-datos/01_esquema_actual.sql` en SSMS, conectado a una instancia de SQL Server.
-2. Ejecutarlo: crea la base `SistemaOdontologico` con todas sus tablas y triggers.
+Con el migrador (crea la base si no existe y la deja al día):
+
+```powershell
+dotnet run --project src/SistemaOdonto.Migrador -- --crear-base --cadena "Server=.\SQLEXPRESS;Database=SistemaOdontologico;Integrated Security=true;TrustServerCertificate=true"
+```
+
+O a mano: abrir `base-de-datos/01_esquema_actual.sql` en SSMS y ejecutarlo. Detalles en [docs/operacion.md](docs/operacion.md).
 
 Los turnos se crean con el procedimiento `usp_CrearTurno`, que les da 30 minutos de duración si no se indica otra:
 

@@ -9,3 +9,8 @@ archivos/
 bin/
 obj/
 *.user
+
+# Frontend
+node_modules/
+dist/
+

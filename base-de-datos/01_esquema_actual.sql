@@ -1,6 +1,6 @@
--- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 23:39.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-03 00:45.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 a 10.
+-- Incluye las migraciones 02 a 11.
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;
@@ -576,6 +576,12 @@ CREATE TABLE [dbo].[Usuario](
 	[ContrasenaHash] [varchar](255) NOT NULL,
 	[Rol] [varchar](30) NOT NULL,
 	[Activo] [bit] NOT NULL,
+	[IntentosFallidos] [int] NOT NULL,
+	[BloqueadoHasta] [datetime2](0) NULL,
+	[SecretoTotp] [nvarchar](500) NULL,
+	[TotpConfirmadoEn] [datetime2](0) NULL,
+	[UltimoPasoTotp] [bigint] NULL,
+	[SelloSeguridad] [uniqueidentifier] NOT NULL,
 PRIMARY KEY CLUSTERED 
 (
 	[IdUsuario] ASC
@@ -818,6 +824,12 @@ ALTER TABLE [dbo].[AntecedentePaciente] ADD  CONSTRAINT [DF_Antecedente_FechaReg
 GO
 
 ALTER TABLE [dbo].[Usuario] ADD  DEFAULT ((1)) FOR [Activo]
+GO
+
+ALTER TABLE [dbo].[Usuario] ADD  CONSTRAINT [DF_Usuario_IntentosFallidos]  DEFAULT ((0)) FOR [IntentosFallidos]
+GO
+
+ALTER TABLE [dbo].[Usuario] ADD  CONSTRAINT [DF_Usuario_SelloSeguridad]  DEFAULT (newid()) FOR [SelloSeguridad]
 GO
 
 ALTER TABLE [dbo].[Turno] ADD  DEFAULT ('Reservado') FOR [EstadoTurno]
@@ -1337,6 +1349,18 @@ ALTER TABLE [dbo].[AntecedentePaciente] CHECK CONSTRAINT [CK_Antecedente_Tipo]
 GO
 
 ALTER TABLE [dbo].[Usuario]  WITH CHECK ADD CHECK  (([Rol]='Recepcionista' OR [Rol]='Odontologa'))
+GO
+
+ALTER TABLE [dbo].[Usuario]  WITH CHECK ADD  CONSTRAINT [CK_Usuario_IntentosFallidos] CHECK  (([IntentosFallidos]>=(0)))
+GO
+
+ALTER TABLE [dbo].[Usuario] CHECK CONSTRAINT [CK_Usuario_IntentosFallidos]
+GO
+
+ALTER TABLE [dbo].[Usuario]  WITH CHECK ADD  CONSTRAINT [CK_Usuario_TotpConfirmado] CHECK  (([TotpConfirmadoEn] IS NULL OR [SecretoTotp] IS NOT NULL))
+GO
+
+ALTER TABLE [dbo].[Usuario] CHECK CONSTRAINT [CK_Usuario_TotpConfirmado]
 GO
 
 ALTER TABLE [dbo].[Turno]  WITH CHECK ADD CHECK  (([EstadoAsistencia]='Tardanza' OR [EstadoAsistencia]='Ausente' OR [EstadoAsistencia]='Presente' OR [EstadoAsistencia]='Pendiente'))

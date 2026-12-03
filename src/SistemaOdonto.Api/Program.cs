@@ -1,17 +1,36 @@
+using SistemaOdonto.Api.Autenticacion;
+using SistemaOdonto.Aplicacion;
+using SistemaOdonto.Infraestructura;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AgregarAplicacion();
+builder.Services.AgregarInfraestructura(builder.Configuration);
+builder.Services.AgregarAutenticacion(builder.Environment);
 
 var app = builder.Build();
 
+// Comandos de consola (alta de usuarias, etc.) en lugar de levantar el servidor.
+if (args.FirstOrDefault() == "usuario")
+    return await ComandoUsuario.EjecutarAsync(args, app.Services);
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 
 // Para el monitoreo de Azure App Service: responde si la API está levantada.
-app.MapGet("/api/salud", () => Results.Ok(new { estado = "ok" }));
+app.MapGet("/api/salud", () => Results.Ok(new { estado = "ok" })).AllowAnonymous();
+app.MapearAutenticacion();
 
-app.Run();
+await app.RunAsync();
+return 0;
+
+public partial class Program;

@@ -7,6 +7,7 @@
     <Project Path="src/SistemaOdonto.Migrador/SistemaOdonto.Migrador.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SistemaOdonto.Pruebas.Integracion/SistemaOdonto.Pruebas.Integracion.csproj" />
     <Project Path="tests/SistemaOdonto.Pruebas/SistemaOdonto.Pruebas.csproj" />
   </Folder>
 </Solution>

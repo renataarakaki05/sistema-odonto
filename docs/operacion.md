@@ -61,6 +61,40 @@ dotnet run --project src/SistemaOdonto.Migrador -- --cadena "Server=.\SQLEXPRESS
 
 Quita las líneas `CREATE DATABASE`/`USE SistemaOdontologico` de los scripts, para poder usar otro nombre de base y porque Azure SQL no admite `USE`.
 
+## Usuarias e inicio de sesión
+
+El ingreso pide contraseña (mínimo 12 caracteres) y un código de 6 dígitos de una app de autenticación del teléfono (Google Authenticator, Microsoft Authenticator). La primera vez, después de la contraseña, la pantalla muestra un QR para cargar la app. Migración [11](../base-de-datos/11_migracion_login.sql).
+
+Mientras no haya pantalla de administración, las usuarias se crean desde la consola (la contraseña se pide sin mostrarla):
+
+```powershell
+dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --nombre "Ana" --rol Odontologa
+dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com                      # cambiar contraseña
+dotnet run --project src/SistemaOdonto.Api -- usuario --email ana@consultorio.com --restablecer-app    # perdió el teléfono
+```
+
+Reglas:
+
+- 5 errores seguidos (contraseña o código) bloquean la cuenta 15 minutos. El contador vuelve a cero solo con un ingreso completo.
+- Un mismo código no se acepta dos veces. Se toleran ±30 segundos de diferencia de reloj.
+- Además, cada IP puede hacer como máximo 20 pedidos de ingreso por minuto.
+- La sesión dura 8 horas y se renueva con el uso. Cambiar la contraseña o la app, o desactivar a la usuaria, cierra sus sesiones abiertas.
+- La sesión viaja en una cookie `HttpOnly` y `SameSite=Strict`: el JavaScript de la página no puede leerla y otros sitios no pueden usarla.
+- Las contraseñas se guardan con PBKDF2 (ASP.NET Core Identity). La clave de la app se guarda cifrada con Data Protection.
+
+**Claves de Data Protection:** cifran las cookies y las claves de las apps. Localmente quedan en el perfil de Windows. En Azure hay que guardarlas en un lugar persistente (`DataProtection:DirectorioClaves`, o Blob Storage + Key Vault): si se pierden, se cierran todas las sesiones y hay que restablecer la app de cada usuaria.
+
+## Pruebas de la API
+
+Las pruebas de integración (`tests/SistemaOdonto.Pruebas.Integracion`) levantan la API completa contra una base creada con el migrador para esa corrida, y la borran al final. Necesitan un SQL Server:
+
+```powershell
+$env:SISTEMAODONTO_PRUEBAS_SQL = 'Server=.\SQLEXPRESS;Integrated Security=true;TrustServerCertificate=true'
+dotnet test
+```
+
+Sin la variable, esas pruebas se omiten. En CI usan el contenedor de SQL Server.
+
 ## Pruebas SQL
 
 ```powershell

@@ -14,6 +14,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 - **Cobros:** cargos y pagos independientes, pagos parciales aplicados a uno o varios cargos, saldos y alertas de deuda.
 - **Obras sociales:** tarifas y condiciones según la cobertura (OSDE, Swiss Medical, Galeno, Medifé).
 - **Usuarios:** permisos por rol (odontóloga / recepcionista) y auditoría.
+- **Ingreso seguro (hecho):** contraseña + código de una app de autenticación, bloqueo por intentos fallidos, sesión en cookie protegida.
 
 ## Tecnologías
 
@@ -36,7 +37,8 @@ src/
   SistemaOdonto.Infraestructura  Acceso a datos y servicios externos
   SistemaOdonto.Migrador         Crea la base o aplica las migraciones pendientes (DbUp)
 tests/
-  SistemaOdonto.Pruebas          Pruebas .NET (xUnit)
+  SistemaOdonto.Pruebas          Pruebas unitarias .NET (xUnit)
+  SistemaOdonto.Pruebas.Integracion  API completa contra una base de prueba
 frontend/                        Aplicación web (React + TypeScript)
 .github/workflows/ci.yml         Integración continua
 base-de-datos/
@@ -57,7 +59,7 @@ dotnet run --project src/SistemaOdonto.Api --launch-profile http   # API en http
 cd frontend; npm install; npm run dev                                # http://localhost:5173
 ```
 
-En desarrollo, Vite redirige `/api` a la API, así que ambos se ven como un mismo sitio.
+En desarrollo, Vite redirige `/api` a la API, así que ambos se ven como un mismo sitio. Para entrar hace falta crear una usuaria ([docs/operacion.md](docs/operacion.md#usuarias-e-inicio-de-sesión)).
 
 ## Cómo crear la base
 

@@ -73,6 +73,10 @@ jobs:
         run: >-
           dotnet run --project src/SistemaOdonto.Migrador -c Release --no-build --
           --cadena "Server=localhost,1433;Database=SistemaOdontologico_CI;User Id=sa;Password=$CLAVE_SA;TrustServerCertificate=true"
+      - name: Pruebas de integración de la API (cada corrida crea y borra su base)
+        env:
+          SISTEMAODONTO_PRUEBAS_SQL: Server=localhost,1433;User Id=sa;Password=${{ env.CLAVE_SA }};TrustServerCertificate=true
+        run: dotnet test tests/SistemaOdonto.Pruebas.Integracion -c Release
       - name: Pruebas SQL
         shell: pwsh
         run: ./base-de-datos/pruebas/ejecutar_pruebas.ps1 -Servidor localhost -Base SistemaOdontologico_CI -Usuario sa -Clave $env:CLAVE_SA -DatosMinimos

@@ -1,32 +1,60 @@
 import { useEffect, useState } from 'react'
-import { consultarSalud, type EstadoApi } from './api/salud'
+import { salir, usuarioActual, type Usuario } from './api/autenticacion'
+import { ErrorApi } from './api/cliente'
+import { PantallaIngreso } from './autenticacion/PantallaIngreso'
 
 const secciones = ['Agenda', 'Pacientes', 'Cobros y deudas'] as const
+const nombresRol: Record<Usuario['rol'], string> = { Odontologa: 'Odontóloga', Recepcionista: 'Recepcionista' }
 
-const textoEstado: Record<EstadoApi, string> = {
-  verificando: 'Verificando conexión…',
-  conectada: 'Conectado al servidor',
-  'sin-conexion': 'Sin conexión con el servidor',
-}
+type Estado = { tipo: 'cargando' } | { tipo: 'sin-sesion' } | { tipo: 'con-sesion'; usuario: Usuario } | { tipo: 'error'; mensaje: string }
 
 function App() {
-  const [estado, setEstado] = useState<EstadoApi>('verificando')
+  const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
 
   useEffect(() => {
-    const control = new AbortController()
-    consultarSalud(control.signal).then((resultado) => {
-      if (!control.signal.aborted) setEstado(resultado)
-    })
-    return () => control.abort()
+    let vigente = true
+    usuarioActual()
+      .then((usuario) => vigente && setEstado(usuario ? { tipo: 'con-sesion', usuario } : { tipo: 'sin-sesion' }))
+      .catch((e: unknown) => vigente && setEstado({ tipo: 'error', mensaje: e instanceof ErrorApi ? e.message : 'Error inesperado.' }))
+    return () => {
+      vigente = false
+    }
   }, [])
 
+  async function cerrarSesion() {
+    try {
+      await salir()
+    } finally {
+      setEstado({ tipo: 'sin-sesion' })
+    }
+  }
+
+  switch (estado.tipo) {
+    case 'cargando':
+      return <p className="centrado">Cargando…</p>
+    case 'error':
+      return (
+        <p className="centrado error" role="alert">
+          {estado.mensaje}
+        </p>
+      )
+    case 'sin-sesion':
+      return <PantallaIngreso alIngresar={(usuario) => setEstado({ tipo: 'con-sesion', usuario })} />
+  }
+
+  const { usuario } = estado
   return (
     <div className="app">
       <header className="encabezado">
         <h1>Consultorio odontológico</h1>
-        <span className={`estado estado--${estado}`} role="status">
-          {textoEstado[estado]}
-        </span>
+        <div className="sesion">
+          <span>
+            {usuario.nombre} · {nombresRol[usuario.rol]}
+          </span>
+          <button type="button" onClick={cerrarSesion}>
+            Salir
+          </button>
+        </div>
       </header>
       <nav className="menu" aria-label="Secciones">
         {secciones.map((s) => (

@@ -32,6 +32,21 @@ public static partial class Migraciones
     public static int NumeroDeMigracion(string nombreScript) =>
         int.Parse(PatronMigracion().Match(nombreScript).Groups[1].Value);
 
+    [GeneratedRegex(@"Incluye las migraciones 02 a (\d{2})\.")]
+    private static partial Regex PatronEncabezadoEsquema();
+
+    /// <summary>Número de la última migración que ya trae 01_esquema_actual.sql, según su encabezado.</summary>
+    public static int UltimaMigracionIncluidaEnEsquema()
+    {
+        using var flujo = Ensamblado.GetManifestResourceStream(ScriptEsquema)
+            ?? throw new InvalidOperationException($"Falta el recurso {ScriptEsquema}.");
+        using var lector = new StreamReader(flujo);
+        var coincidencia = PatronEncabezadoEsquema().Match(lector.ReadToEnd());
+        if (!coincidencia.Success)
+            throw new InvalidOperationException("El encabezado de 01_esquema_actual.sql no dice qué migraciones incluye.");
+        return int.Parse(coincidencia.Groups[1].Value);
+    }
+
     public static IReadOnlyList<string> ScriptsEmbebidos() =>
         Ensamblado.GetManifestResourceNames().Where(n => n.StartsWith("Scripts.")).Order(StringComparer.Ordinal).ToList();
 
@@ -61,19 +76,26 @@ public static partial class Migraciones
             if (!hayTablas)
             {
                 log("Base vacía: se crea el esquema completo desde 01_esquema_actual.sql.");
+                var incluidaHasta = UltimaMigracionIncluidaEnEsquema();
                 if (!Exito(Constructor(cadena, n => n == ScriptEsquema).JournalTo(new NullJournal()).Build().PerformUpgrade(), log))
                     return 1;
-                return Exito(Constructor(cadena, EsMigracion).Build().MarkAsExecuted(), log) ? 0 : 1;
+                // 01 puede estar atrasado respecto de las migraciones (se reexporta después de aplicarlas):
+                // solo se marcan las que ya trae; las posteriores se ejecutan abajo.
+                if (!Exito(Constructor(cadena, n => EsMigracion(n) && NumeroDeMigracion(n) <= incluidaHasta).Build().MarkAsExecuted(), log))
+                    return 1;
             }
-            if (!marcarExistentes)
+            else if (!marcarExistentes)
             {
                 log("La base ya tiene tablas pero no tiene historial de migraciones. Si tiene aplicadas " +
                     "todas las migraciones del repositorio, ejecutar de nuevo con --marcar-existentes.");
                 return 1;
             }
-            log("Se registran las migraciones existentes como aplicadas, sin ejecutarlas.");
-            if (!Exito(Constructor(cadena, EsMigracion).Build().MarkAsExecuted(), log))
-                return 1;
+            else
+            {
+                log("Se registran las migraciones existentes como aplicadas, sin ejecutarlas.");
+                if (!Exito(Constructor(cadena, EsMigracion).Build().MarkAsExecuted(), log))
+                    return 1;
+            }
         }
 
         var motor = Constructor(cadena, EsMigracion).Build();

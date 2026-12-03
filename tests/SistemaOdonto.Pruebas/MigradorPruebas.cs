@@ -36,6 +36,16 @@ public class MigradorPruebas
     }
 
     [Fact]
+    public void El_esquema_dice_hasta_que_migracion_incluye_y_no_es_posterior_a_la_ultima()
+    {
+        var ultima = Migraciones.ScriptsEmbebidos().Where(Migraciones.EsMigracion).Max(Migraciones.NumeroDeMigracion);
+
+        var incluida = Migraciones.UltimaMigracionIncluidaEnEsquema();
+
+        Assert.InRange(incluida, 2, ultima);
+    }
+
+    [Fact]
     public void Todo_script_embebido_es_el_esquema_o_una_migracion()
     {
         var otros = Migraciones.ScriptsEmbebidos()

@@ -41,7 +41,15 @@ try {
         $totalOk += $ok; $totalFallas += $fallas
         if ($codigo -ne 0 -or $ok -eq 0) { $errores++ }
         Write-Output ("{0,-34} OK: {1,3}   FALLA: {2}   (sqlcmd: {3})" -f $suite.Name, $ok, $fallas, $codigo)
-        if ($fallas -gt 0 -or $codigo -ne 0 -or $ok -eq 0) { Write-Output $salida }
+        if ($fallas -gt 0 -or $codigo -ne 0 -or $ok -eq 0) {
+            Write-Output $salida
+            if ($env:GITHUB_ACTIONS) {
+                # Anotación de GitHub Actions: se ve en el resumen del run sin abrir los logs.
+                $detalle = ($salida -split "`r?`n" | Where-Object { $_ -match 'FALLA|Msg \d+|Sqlcmd|rror' } |
+                    ForEach-Object { ($_ -replace '\s{2,}', ' ').Trim() } | Select-Object -First 10) -join '%0A'
+                Write-Output "::error title=$($suite.Name)::$detalle"
+            }
+        }
     }
 }
 finally {

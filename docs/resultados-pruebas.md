@@ -5,7 +5,7 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** las 85 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
+**Resumen:** las 99 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
 | Fecha | Cambio |
 |---|---|
@@ -15,6 +15,7 @@ Cada prueba corre dentro de una transacción que se deshace al final, así que l
 | 2/12/2026 | Migración 04 (roles y turnos): se resolvieron los últimos 4 huecos y se agregaron pruebas. 58 OK, 0 huecos |
 | 2/12/2026 | Migración 05 (vistas de saldos y alertas de deuda): 9 pruebas nuevas. 67 OK |
 | 2/12/2026 | Migración 06 (consultas, mismo paciente, cuestionarios): 18 pruebas nuevas. 85 OK |
+| 2/12/2026 | Migración 07 (rol de la aplicación con permisos mínimos): 14 pruebas nuevas. 99 OK |
 
 ## Cómo correrlas
 
@@ -143,6 +144,27 @@ Migración 06. Que una foto, un cargo, un comprobante o una consulta apunten a r
 | 16 | Borrar un cuestionario | Error 50018 | ✅ OK |
 | 17 | Cargar la firma de un cuestionario que todavía no la tenía | Permitido | ✅ OK |
 | 18 | Reemplazar una firma ya cargada | Error 50018 | ✅ OK |
+
+## Permisos de la aplicación ([06_prueba_permisos.sql](../base-de-datos/pruebas/06_prueba_permisos.sql))
+
+Migración 07. Cada prueba actúa como un usuario de `rol_aplicacion` (`EXECUTE AS USER`). Detalle del rol en [operacion.md](operacion.md).
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Leer pacientes y la vista de deudas | Permitido | ✅ OK |
+| 2 | Registrar un paciente y corregir sus datos | Permitido | ✅ OK |
+| 3 | Dar un turno con `usp_CrearTurno` y cancelarlo (el historial lo escriben los triggers) | Permitido | ✅ OK |
+| 4 | Borrar una disponibilidad cargada | Permitido | ✅ OK |
+| 5 | Cobrar, aplicar el pago y desaplicarlo | Permitido | ✅ OK |
+| 6 | Registrar una acción en la auditoría | Permitido | ✅ OK |
+| 7 | Borrar un paciente | Error 229 (permiso) | ✅ OK |
+| 8 | Borrar un cargo (se anula, no se borra) | Error 229 (permiso) | ✅ OK |
+| 9 | Escribir a mano en el historial de turnos | Error 229 (permiso) | ✅ OK |
+| 10 | Modificar un registro de la auditoría | Error 229 (permiso) | ✅ OK |
+| 11 | Desactivar los triggers de `Turno` | Error 1088 | ✅ OK |
+| 12 | Vaciar una tabla (`TRUNCATE`) | Error 1088 | ✅ OK |
+| 13 | Borrar una tabla | Error 3701 | ✅ OK |
+| 14 | Crear una tabla | Error 262 | ✅ OK |
 
 ## Conclusión
 

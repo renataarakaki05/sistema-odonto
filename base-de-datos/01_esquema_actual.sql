@@ -1,6 +1,6 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 21:29.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 22:17.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 a 06 (disponibilidad, pagos, roles y turnos, vistas de deuda, consultas y cuestionarios).
+-- Incluye las migraciones 02 a 07.
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;
@@ -1910,5 +1910,18 @@ BEGIN
 
     SET @IdTurno = SCOPE_IDENTITY();
 END;
+GO
+
+-- Roles y permisos (ver 07_migracion_rol_aplicacion.sql)
+CREATE ROLE [rol_aplicacion];
+DENY INSERT ON [dbo].[HistorialTurno] TO [rol_aplicacion];
+DENY UPDATE ON [dbo].[Auditoria] TO [rol_aplicacion];
+DENY UPDATE ON [dbo].[HistorialTurno] TO [rol_aplicacion];
+GRANT DELETE ON [dbo].[Disponibilidad] TO [rol_aplicacion];
+GRANT DELETE ON [dbo].[PagoCargo] TO [rol_aplicacion];
+GRANT EXECUTE ON SCHEMA::[dbo] TO [rol_aplicacion];
+GRANT INSERT ON SCHEMA::[dbo] TO [rol_aplicacion];
+GRANT SELECT ON SCHEMA::[dbo] TO [rol_aplicacion];
+GRANT UPDATE ON SCHEMA::[dbo] TO [rol_aplicacion];
 GO
 

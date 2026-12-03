@@ -1,0 +1,56 @@
+# Operación de la base
+
+Cómo se cuida la base una vez que tiene datos reales: backups, acceso de la aplicación y mantenimiento del esquema.
+Scripts: [`base-de-datos/mantenimiento/`](../base-de-datos/mantenimiento/)
+
+## Backups
+
+SQL Server Express no trae el Agent (el programador de trabajos de SQL Server), así que el backup lo dispara el **Programador de tareas de Windows**.
+
+| Script | Qué hace |
+|---|---|
+| `programar_backup.ps1` | Se corre **una vez**. Crea `C:\BackupsOdonto`, le da permiso de escritura al servicio de SQL Server y programa la tarea *Backup SistemaOdontologico* todos los días a las 20:00 (si la PC estaba apagada, corre apenas se prende) |
+| `backup.ps1` | Lo corre la tarea. Backup completo con `CHECKSUM`, lo verifica con `RESTORE VERIFYONLY`, borra los de más de 14 días y anota todo en `backup.log` |
+| `probar_restauracion.ps1` | Restaura el último backup como una base aparte, compara la cantidad de filas de cada tabla con la real y la borra. Correrlo una vez por mes |
+
+```powershell
+powershell -ExecutionPolicy Bypass -File base-de-datos\mantenimiento\programar_backup.ps1
+powershell -ExecutionPolicy Bypass -File base-de-datos\mantenimiento\probar_restauracion.ps1
+```
+
+Probado el 2/12/2026: la tarea generó el backup (7,6 MB), se verificó, y la restauración devolvió las 19 tablas con las mismas filas que la base real.
+
+**Decisiones y límites:**
+
+- **Por qué hace falta darle permiso a la carpeta:** el archivo `.bak` no lo escribe tu usuario sino el servicio de SQL Server (`NT Service\MSSQL$SQLEXPRESS`).
+- **Cuánto se puede perder:** la base está en modelo de recuperación `SIMPLE`, así que se recupera hasta el último backup. Con un backup diario, en el peor caso se pierde un día de carga. Para un consultorio chico es razonable. Si no alcanzara, se pasa a modelo `FULL` con backups del log cada hora.
+- **Pendiente: copia fuera de la PC.** Los backups quedan en el mismo disco que la base. Si se rompe el disco o se pierde la PC, se pierde todo. Hay que definir con el consultorio adónde se copian (disco externo, nube).
+
+## Acceso de la aplicación: `rol_aplicacion`
+
+Migración [07](../base-de-datos/07_migracion_rol_aplicacion.sql). La aplicación no se conecta como administrador sino con un usuario en `rol_aplicacion`. Así, si tuviera un error (por ejemplo, una inyección SQL), el daño queda limitado a lo que el rol permite.
+
+| Puede | No puede |
+|---|---|
+| Leer, insertar y modificar en tablas y vistas | Borrar pacientes, cargos, pagos, consultas, etc. (se anulan o cancelan) |
+| Ejecutar procedimientos (`usp_CrearTurno`) | Escribir a mano el historial de turnos |
+| Borrar disponibilidad y aplicaciones de pago (`PagoCargo`) | Modificar la auditoría (solo agregar) |
+| | Crear, cambiar o borrar tablas, triggers o procedimientos; desactivar triggers; `TRUNCATE` |
+
+Los triggers sí escriben en `HistorialTurno` aunque el rol no pueda: el trigger y la tabla tienen el mismo dueño (`dbo`) y SQL Server no vuelve a revisar permisos dentro de esa cadena (*ownership chaining*).
+
+La instancia usa **solo autenticación de Windows**, así que no hay contraseñas guardadas: la aplicación entra con la cuenta de Windows con la que corre. Cuando exista esa cuenta:
+
+```powershell
+sqlcmd -S ".\SQLEXPRESS" -E -C -i base-de-datos\mantenimiento\crear_usuario_aplicacion.sql -v Cuenta="PC-CONSULTORIO\Recepcion"
+```
+
+Las 14 pruebas de permisos están en [resultados-pruebas.md](resultados-pruebas.md).
+
+## Cambios en el esquema
+
+1. Escribir la migración numerada (`base-de-datos/0N_migracion_*.sql`), en una sola transacción.
+2. Probarla en una base temporal creada con `01_esquema_actual.sql`, con todas las pruebas.
+3. Aplicarla a la base real y volver a correr las pruebas.
+4. Reexportar el esquema: `powershell -ExecutionPolicy Bypass -File base-de-datos\mantenimiento\exportar_esquema.ps1`.
+5. Verificar que `01_esquema_actual.sql` crea una base igual a la real (misma cantidad de tablas, triggers, claves, permisos, etc.) y que las pruebas pasan sobre ella.

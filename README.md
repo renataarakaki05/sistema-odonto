@@ -18,6 +18,8 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 ## Tecnologías
 
 - SQL Server Express + SQL Server Management Studio
+- PowerShell + Programador de tareas de Windows: backups diarios verificados (Express no trae SQL Server Agent)
+- Seguridad: la aplicación usa un rol con permisos mínimos (no puede borrar historia, tocar la auditoría ni cambiar la estructura)
 - T-SQL: restricciones, claves foráneas (incluidas compuestas, para que una foto o un cargo no apunten a la consulta de otro paciente) y triggers para las reglas de negocio
 
 ## Estructura
@@ -26,10 +28,12 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 base-de-datos/
   01_esquema_actual.sql   Esquema completo y vigente: 19 tablas, restricciones y triggers
   02_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
-  pruebas/                85 pruebas: turnos, disponibilidad, pagos, deudas y consultas (no dejan datos)
+  pruebas/                99 pruebas: turnos, disponibilidad, pagos, deudas, consultas y permisos (no dejan datos)
+  mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
 docs/
   diagnostico-inicial.md  Estado de la base y reglas pendientes
   resultados-pruebas.md   Qué controla hoy la base y qué falta
+  operacion.md            Backups, permisos de la aplicación y cómo se cambia el esquema
 ```
 
 ## Cómo crear la base

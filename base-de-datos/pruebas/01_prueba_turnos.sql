@@ -2,8 +2,10 @@
   Pruebas de turnos y asistencia
   ------------------------------
   Triggers: TR_Turno_EvitarSuperposicion, TR_Turno_ValidarDisponibilidad,
-            TR_Turno_RegistrarHistorial
+            TR_Turno_RegistrarHistorial, TR_Turno_ValidarRoles,
+            TR_Disponibilidad_ValidarOdontologa, TR_Usuario_ProtegerRolOdontologa
   Restricciones CHECK de Turno (llegada y confirmación de la atención)
+  Procedimiento: usp_CrearTurno (duración de 30 minutos por defecto)
 
   Cada prueba corre dentro de una transacción que se deshace (ROLLBACK),
   así que la base queda igual que antes. Solo avanzan los contadores IDENTITY.
@@ -336,10 +338,10 @@ BEGIN CATCH
 END CATCH;
 
 ------------------------------------------------------------------
--- Huecos: reglas de negocio que la base todavía no controla.
+-- Roles y coherencia del turno (migración 04)
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Confirmar la atención de un paciente marcado Ausente';
-SET @Esperado = N'Rechazo';
+SET @Prueba = N'Confirmar la atención de un paciente marcado Ausente';
+SET @Esperado = N'Error 547';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
@@ -359,12 +361,68 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()), 'OK');
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
 END CATCH;
 
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Una recepcionista confirma la atención';
-SET @Esperado = N'Rechazo';
+SET @Prueba = N'Confirmar la atención sin registrar antes la llegada';
+SET @Esperado = N'Error 547';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
+
+    INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    SET @IdTurno = SCOPE_IDENTITY();
+
+    UPDATE Turno
+    SET ConsultaRealizada = 1, IdUsuarioConfirmaConsulta = 1,
+        FechaHoraConfirmacionConsulta = '2030-01-07 10:30'
+    WHERE IdTurno = @IdTurno;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Confirmar la atención de un paciente que llegó tarde';
+SET @Esperado = N'Permitido';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
+
+    INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    SET @IdTurno = SCOPE_IDENTITY();
+
+    UPDATE Turno
+    SET EstadoAsistencia = 'Tardanza', HoraLlegada = '2030-01-07 10:12', IdUsuarioRegistroLlegada = 1
+    WHERE IdTurno = @IdTurno;
+    UPDATE Turno
+    SET ConsultaRealizada = 1, IdUsuarioConfirmaConsulta = 1,
+        FechaHoraConfirmacionConsulta = '2030-01-07 10:40'
+    WHERE IdTurno = @IdTurno;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Una recepcionista confirma la atención';
+SET @Esperado = N'Error 50012';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Usuario (Nombre, Email, ContrasenaHash, Rol)
@@ -389,12 +447,13 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()), 'OK');
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
 END CATCH;
 
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Dar un turno con una recepcionista como odontóloga';
-SET @Esperado = N'Rechazo';
+SET @Prueba = N'La recepcionista registra la llegada y la odontóloga confirma';
+SET @Esperado = N'Permitido';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Usuario (Nombre, Email, ContrasenaHash, Rol)
@@ -402,7 +461,37 @@ BEGIN TRY
     SET @IdRecep = SCOPE_IDENTITY();
 
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
-    VALUES (@IdRecep, 1, '2030-01-07 09:00', '2030-01-07 13:00');
+    VALUES (1, @IdRecep, '2030-01-07 09:00', '2030-01-07 13:00');
+
+    INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 10:00', '2030-01-07 10:30');
+    SET @IdTurno = SCOPE_IDENTITY();
+
+    UPDATE Turno
+    SET EstadoAsistencia = 'Presente', HoraLlegada = '2030-01-07 09:55', IdUsuarioRegistroLlegada = @IdRecep
+    WHERE IdTurno = @IdTurno;
+    UPDATE Turno
+    SET ConsultaRealizada = 1, IdUsuarioConfirmaConsulta = 1,
+        FechaHoraConfirmacionConsulta = '2030-01-07 10:30'
+    WHERE IdTurno = @IdTurno;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Dar un turno con una recepcionista como odontóloga';
+SET @Esperado = N'Error 50011';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Usuario (Nombre, Email, ContrasenaHash, Rol)
+    VALUES ('Recepcionista Prueba', 'recepcion.prueba@ejemplo.com', 'HASH_FICTICIO', 'Recepcionista');
+    SET @IdRecep = SCOPE_IDENTITY();
 
     INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin)
     VALUES (1, @IdRecep, '2030-01-07 10:00', '2030-01-07 10:30');
@@ -412,19 +501,148 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()), 'OK');
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
 END CATCH;
 
 ------------------------------------------------------------------
-SET @Prueba = N'[Hueco] Turno sin hora de fin (debería durar 30 min por defecto)';
+SET @Prueba = N'Cargar disponibilidad a nombre de una recepcionista';
+SET @Esperado = N'Error 50011';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Usuario (Nombre, Email, ContrasenaHash, Rol)
+    VALUES ('Recepcionista Prueba', 'recepcion.prueba@ejemplo.com', 'HASH_FICTICIO', 'Recepcionista');
+    SET @IdRecep = SCOPE_IDENTITY();
+
+    INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
+    VALUES (@IdRecep, 1, '2030-01-07 09:00', '2030-01-07 13:00');
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Cambiar el rol de una odontóloga que tiene disponibilidad cargada';
+SET @Esperado = N'Error 50014';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
+
+    UPDATE Usuario SET Rol = 'Recepcionista' WHERE IdUsuario = 1;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'Cambiar el rol de una odontóloga recién cargada, sin actividad';
+SET @Esperado = N'Permitido';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Usuario (Nombre, Email, ContrasenaHash, Rol)
+    VALUES ('Cargada por error', 'error.prueba@ejemplo.com', 'HASH_FICTICIO', 'Odontologa');
+    SET @IdRecep = SCOPE_IDENTITY();
+
+    UPDATE Usuario SET Rol = 'Recepcionista' WHERE IdUsuario = @IdRecep;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'usp_CrearTurno sin duración: el turno dura 30 minutos';
 SET @Esperado = N'Permitido';
 BEGIN TRY
     BEGIN TRANSACTION;
     INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
     VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
 
-    INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio)
-    VALUES (1, 1, '2030-01-07 10:00');
+    EXEC usp_CrearTurno
+        @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:00',
+        @IdTurno = @IdTurno OUTPUT;
+
+    IF NOT EXISTS (SELECT 1 FROM Turno
+                   WHERE IdTurno = @IdTurno AND FechaHoraFin = '2030-01-07 10:30')
+        THROW 50999, 'El turno no termina a las 10:30.', 1;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'usp_CrearTurno con duración de 45 minutos';
+SET @Esperado = N'Permitido';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
+
+    EXEC usp_CrearTurno
+        @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:00',
+        @DuracionMinutos = 45, @IdTurno = @IdTurno OUTPUT;
+
+    IF NOT EXISTS (SELECT 1 FROM Turno
+                   WHERE IdTurno = @IdTurno AND FechaHoraFin = '2030-01-07 10:45')
+        THROW 50999, 'El turno no termina a las 10:45.', 1;
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'usp_CrearTurno respeta las reglas: turno superpuesto';
+SET @Esperado = N'Error 50004';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO Disponibilidad (IdOdontologa, IdUsuarioCreador, FechaHoraInicio, FechaHoraFin)
+    VALUES (1, 1, '2030-01-07 09:00', '2030-01-07 13:00');
+
+    EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:00';
+    EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:15';
+
+    ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT @R VALUES (@Prueba, @Esperado, CONCAT(N'Error ', ERROR_NUMBER(), N': ', ERROR_MESSAGE()),
+                      IIF(@Esperado = CONCAT(N'Error ', ERROR_NUMBER()), 'OK', 'FALLA'));
+END CATCH;
+
+------------------------------------------------------------------
+SET @Prueba = N'usp_CrearTurno con duración cero';
+SET @Esperado = N'Error 50015';
+BEGIN TRY
+    BEGIN TRANSACTION;
+    EXEC usp_CrearTurno
+        @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:00',
+        @DuracionMinutos = 0;
 
     ROLLBACK TRANSACTION;
     INSERT @R VALUES (@Prueba, @Esperado, N'Permitido', IIF(@Esperado = N'Permitido', 'OK', 'FALLA'));

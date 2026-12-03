@@ -37,6 +37,12 @@ docs/
 1. Abrir `base-de-datos/01_esquema_actual.sql` en SSMS, conectado a una instancia de SQL Server.
 2. Ejecutarlo: crea la base `SistemaOdontologico` con todas sus tablas y triggers.
 
+Los turnos se crean con el procedimiento `usp_CrearTurno`, que les da 30 minutos de duración si no se indica otra:
+
+```sql
+EXEC usp_CrearTurno @IdPaciente = 1, @IdOdontologa = 1, @FechaHoraInicio = '2030-01-07 10:00';
+```
+
 Para insertar o modificar turnos, o cambiar la disponibilidad cuando afecta turnos, hay que identificar antes al usuario, porque el historial lo registra:
 
 ```sql

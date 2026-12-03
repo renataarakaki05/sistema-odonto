@@ -70,8 +70,9 @@ Nota: `TR_Turno_RegistrarHistorial` rechaza cualquier alta o modificación de tu
 | Pagos parciales; cargos y pagos separados | ✅ | `PagoCargo` bien validado; desde la migración 03 también se controlan los cambios en `Cargo` y `Pago` |
 | Firma vinculada a la consulta | ✅ | UNIQUE por consulta |
 | Cuestionarios versionados sin sobrescribir | 🟡 | Se agrega una fila por cada vez, pero nada impide hacer UPDATE o DELETE de las anteriores |
-| Turno de 30 min por defecto | 🟡 | Sin valor por defecto; resolver en la aplicación o en un procedimiento |
-| Permisos por rol | 🟡 | Existe `Rol`, pero nada impide asignar un turno o una disponibilidad a una recepcionista como "odontóloga" |
+| Turno de 30 min por defecto | 🟡 → ✅ | Resuelto en la migración 04 con el procedimiento `usp_CrearTurno` |
+| Permisos por rol | 🟡 → ✅ | Resuelto en la base (migración 04): turnos y disponibilidad solo para odontólogas, y solo ellas confirman atenciones. Los permisos de pantalla se resuelven en la aplicación |
+| Confirmar solo si el paciente llegó | ✅ | Agregado en la migración 04: no se confirma la atención de un paciente Ausente o sin llegada registrada |
 | Cambio de disponibilidad → notificar, no reprogramar | ❌ → ✅ | El trigger **bloqueaba** el cambio. Resuelto en la migración 02: marca el turno y avisa a recepción |
 | Consulta con odontóloga responsable y turno | ❌ | `Consulta` no tiene `IdOdontologa` ni `IdTurno` |
 | Alerta de deudas con más de 3 días | ❌ | No hay mecanismo ni vista de saldos |

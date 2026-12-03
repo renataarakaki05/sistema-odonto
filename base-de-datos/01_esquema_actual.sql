@@ -1,6 +1,6 @@
-﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 21:00.
+﻿-- Esquema actual de SistemaOdontologico, exportado desde .\SQLEXPRESS el 2026-12-02 21:09.
 -- Generado automaticamente a partir de la base real (solo estructura, sin datos).
--- Incluye las migraciones 02 (conflictos de disponibilidad) y 03 (integridad de pagos).
+-- Incluye las migraciones 02 (conflictos de disponibilidad), 03 (integridad de pagos) y 04 (roles y turnos).
 -- No ejecutar sobre la base existente: crea todo desde cero.
 
 CREATE DATABASE SistemaOdontologico;
@@ -14,21 +14,21 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE TABLE [dbo].[VersionFormularioMedico](
-	[IdVersionFormulario] [int] IDENTITY(1,1) NOT NULL,
-	[NumeroVersion] [int] NOT NULL,
-	[FechaCreacion] [datetime2](7) NOT NULL,
-	[RutaArchivo] [varchar](500) NOT NULL,
-	[Estado] [varchar](20) NOT NULL,
+CREATE TABLE [dbo].[Auditoria](
+	[IdAuditoria] [int] IDENTITY(1,1) NOT NULL,
+	[IdUsuario] [int] NOT NULL,
+	[FechaHora] [datetime2](7) NOT NULL,
+	[TipoOperacion] [varchar](30) NOT NULL,
+	[Entidad] [varchar](100) NOT NULL,
+	[IdRegistro] [int] NOT NULL,
+	[ValorAnterior] [nvarchar](max) NULL,
+	[ValorNuevo] [nvarchar](max) NULL,
+	[Motivo] [nvarchar](500) NULL,
 PRIMARY KEY CLUSTERED 
 (
-	[IdVersionFormulario] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
-UNIQUE NONCLUSTERED 
-(
-	[NumeroVersion] ASC
+	[IdAuditoria] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
 
 SET ANSI_NULLS ON
@@ -63,20 +63,40 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE TABLE [dbo].[Usuario](
-	[IdUsuario] [int] IDENTITY(1,1) NOT NULL,
-	[Nombre] [varchar](100) NOT NULL,
-	[Email] [varchar](150) NOT NULL,
-	[ContrasenaHash] [varchar](255) NOT NULL,
-	[Rol] [varchar](30) NOT NULL,
-	[Activo] [bit] NOT NULL,
+CREATE TABLE [dbo].[Tarifa](
+	[IdTarifa] [int] IDENTITY(1,1) NOT NULL,
+	[IdUsuario] [int] NOT NULL,
+	[Nombre] [nvarchar](150) NOT NULL,
+	[Importe] [decimal](12, 2) NOT NULL,
+	[FechaVigenciaDesde] [date] NOT NULL,
+	[FechaVigenciaHasta] [date] NULL,
+	[Activa] [bit] NOT NULL,
 PRIMARY KEY CLUSTERED 
 (
-	[IdUsuario] ASC
+	[IdTarifa] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[VersionFormularioMedico](
+	[IdVersionFormulario] [int] IDENTITY(1,1) NOT NULL,
+	[NumeroVersion] [int] NOT NULL,
+	[FechaCreacion] [datetime2](7) NOT NULL,
+	[RutaArchivo] [varchar](500) NOT NULL,
+	[Estado] [varchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdVersionFormulario] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
 UNIQUE NONCLUSTERED 
 (
-	[Email] ASC
+	[NumeroVersion] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
@@ -131,6 +151,27 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
+CREATE TABLE [dbo].[ContactoDeuda](
+	[IdContacto] [int] IDENTITY(1,1) NOT NULL,
+	[IdPaciente] [int] NOT NULL,
+	[IdUsuario] [int] NOT NULL,
+	[FechaHora] [datetime2](7) NOT NULL,
+	[MedioContacto] [varchar](20) NOT NULL,
+	[Resultado] [nvarchar](150) NULL,
+	[Observaciones] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdContacto] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
 CREATE TABLE [dbo].[ComprobantePago](
 	[IdComprobante] [int] IDENTITY(1,1) NOT NULL,
 	[IdPaciente] [int] NOT NULL,
@@ -175,6 +216,30 @@ PRIMARY KEY CLUSTERED
 UNIQUE NONCLUSTERED 
 (
 	[DNI] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Usuario](
+	[IdUsuario] [int] IDENTITY(1,1) NOT NULL,
+	[Nombre] [varchar](100) NOT NULL,
+	[Email] [varchar](150) NOT NULL,
+	[ContrasenaHash] [varchar](255) NOT NULL,
+	[Rol] [varchar](30) NOT NULL,
+	[Activo] [bit] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdUsuario] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[Email] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
@@ -257,27 +322,6 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE TABLE [dbo].[ContactoDeuda](
-	[IdContacto] [int] IDENTITY(1,1) NOT NULL,
-	[IdPaciente] [int] NOT NULL,
-	[IdUsuario] [int] NOT NULL,
-	[FechaHora] [datetime2](7) NOT NULL,
-	[MedioContacto] [varchar](20) NOT NULL,
-	[Resultado] [nvarchar](150) NULL,
-	[Observaciones] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdContacto] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
 CREATE TABLE [dbo].[Notificacion](
 	[IdNotificacion] [int] IDENTITY(1,1) NOT NULL,
 	[IdConsulta] [int] NULL,
@@ -294,113 +338,6 @@ PRIMARY KEY CLUSTERED
 	[IdNotificacion] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[Consulta](
-	[IdConsulta] [int] IDENTITY(1,1) NOT NULL,
-	[IdPaciente] [int] NOT NULL,
-	[FechaHoraConsulta] [datetime2](7) NOT NULL,
-	[Motivo] [nvarchar](500) NULL,
-	[Observaciones] [nvarchar](max) NULL,
-	[EvolucionClinica] [nvarchar](max) NULL,
-	[FechaProximoControl] [date] NULL,
-	[ObservacionesProximoControl] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdConsulta] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[Auditoria](
-	[IdAuditoria] [int] IDENTITY(1,1) NOT NULL,
-	[IdUsuario] [int] NOT NULL,
-	[FechaHora] [datetime2](7) NOT NULL,
-	[TipoOperacion] [varchar](30) NOT NULL,
-	[Entidad] [varchar](100) NOT NULL,
-	[IdRegistro] [int] NOT NULL,
-	[ValorAnterior] [nvarchar](max) NULL,
-	[ValorNuevo] [nvarchar](max) NULL,
-	[Motivo] [nvarchar](500) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdAuditoria] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[Cargo](
-	[IdCargo] [int] IDENTITY(1,1) NOT NULL,
-	[IdPaciente] [int] NOT NULL,
-	[IdConsulta] [int] NULL,
-	[IdTarifa] [int] NULL,
-	[IdUsuarioCreador] [int] NOT NULL,
-	[Descripcion] [nvarchar](250) NOT NULL,
-	[Importe] [decimal](12, 2) NOT NULL,
-	[FechaCargo] [datetime2](7) NOT NULL,
-	[Estado] [varchar](20) NOT NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdCargo] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[Tarifa](
-	[IdTarifa] [int] IDENTITY(1,1) NOT NULL,
-	[IdUsuario] [int] NOT NULL,
-	[Nombre] [nvarchar](150) NOT NULL,
-	[Importe] [decimal](12, 2) NOT NULL,
-	[FechaVigenciaDesde] [date] NOT NULL,
-	[FechaVigenciaHasta] [date] NULL,
-	[Activa] [bit] NOT NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdTarifa] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
-SET ANSI_NULLS ON
-GO
-
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE TABLE [dbo].[Procedimiento](
-	[IdProcedimiento] [int] IDENTITY(1,1) NOT NULL,
-	[IdConsulta] [int] NOT NULL,
-	[Descripcion] [nvarchar](300) NOT NULL,
-	[Observaciones] [nvarchar](max) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[IdProcedimiento] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
 
 SET ANSI_NULLS ON
@@ -449,6 +386,69 @@ PRIMARY KEY CLUSTERED
 ) ON [PRIMARY]
 GO
 
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Cargo](
+	[IdCargo] [int] IDENTITY(1,1) NOT NULL,
+	[IdPaciente] [int] NOT NULL,
+	[IdConsulta] [int] NULL,
+	[IdTarifa] [int] NULL,
+	[IdUsuarioCreador] [int] NOT NULL,
+	[Descripcion] [nvarchar](250) NOT NULL,
+	[Importe] [decimal](12, 2) NOT NULL,
+	[FechaCargo] [datetime2](7) NOT NULL,
+	[Estado] [varchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdCargo] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Consulta](
+	[IdConsulta] [int] IDENTITY(1,1) NOT NULL,
+	[IdPaciente] [int] NOT NULL,
+	[FechaHoraConsulta] [datetime2](7) NOT NULL,
+	[Motivo] [nvarchar](500) NULL,
+	[Observaciones] [nvarchar](max) NULL,
+	[EvolucionClinica] [nvarchar](max) NULL,
+	[FechaProximoControl] [date] NULL,
+	[ObservacionesProximoControl] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdConsulta] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Procedimiento](
+	[IdProcedimiento] [int] IDENTITY(1,1) NOT NULL,
+	[IdConsulta] [int] NOT NULL,
+	[Descripcion] [nvarchar](300) NOT NULL,
+	[Observaciones] [nvarchar](max) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdProcedimiento] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+
 CREATE NONCLUSTERED INDEX [IX_Notificacion_Turno] ON [dbo].[Notificacion]
 (
 	[IdTurno] ASC
@@ -469,22 +469,31 @@ WHERE ([IdConsulta] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 
-ALTER TABLE [dbo].[VersionFormularioMedico] ADD  DEFAULT (sysdatetime()) FOR [FechaCreacion]
+ALTER TABLE [dbo].[Auditoria] ADD  DEFAULT (sysdatetime()) FOR [FechaHora]
 GO
 
 ALTER TABLE [dbo].[HistorialTurno] ADD  DEFAULT (sysdatetime()) FOR [FechaHoraCambio]
 GO
 
-ALTER TABLE [dbo].[Usuario] ADD  DEFAULT ((1)) FOR [Activo]
+ALTER TABLE [dbo].[Tarifa] ADD  DEFAULT ((1)) FOR [Activa]
+GO
+
+ALTER TABLE [dbo].[VersionFormularioMedico] ADD  DEFAULT (sysdatetime()) FOR [FechaCreacion]
 GO
 
 ALTER TABLE [dbo].[Pago] ADD  DEFAULT (sysdatetime()) FOR [FechaHoraPago]
+GO
+
+ALTER TABLE [dbo].[ContactoDeuda] ADD  DEFAULT (sysdatetime()) FOR [FechaHora]
 GO
 
 ALTER TABLE [dbo].[ComprobantePago] ADD  DEFAULT (sysdatetime()) FOR [FechaRecepcion]
 GO
 
 ALTER TABLE [dbo].[ComprobantePago] ADD  DEFAULT ('Pendiente') FOR [EstadoRevision]
+GO
+
+ALTER TABLE [dbo].[Usuario] ADD  DEFAULT ((1)) FOR [Activo]
 GO
 
 ALTER TABLE [dbo].[Turno] ADD  DEFAULT ('Reservado') FOR [EstadoTurno]
@@ -502,16 +511,16 @@ GO
 ALTER TABLE [dbo].[CuestionarioMedico] ADD  DEFAULT (sysdatetime()) FOR [FechaCompletado]
 GO
 
-ALTER TABLE [dbo].[ContactoDeuda] ADD  DEFAULT (sysdatetime()) FOR [FechaHora]
-GO
-
 ALTER TABLE [dbo].[Notificacion] ADD  DEFAULT (sysdatetime()) FOR [FechaCreacion]
 GO
 
 ALTER TABLE [dbo].[Notificacion] ADD  DEFAULT ('Pendiente') FOR [Estado]
 GO
 
-ALTER TABLE [dbo].[Auditoria] ADD  DEFAULT (sysdatetime()) FOR [FechaHora]
+ALTER TABLE [dbo].[Foto] ADD  DEFAULT (sysdatetime()) FOR [FechaCarga]
+GO
+
+ALTER TABLE [dbo].[FirmaConsulta] ADD  DEFAULT (sysdatetime()) FOR [FechaHoraFirma]
 GO
 
 ALTER TABLE [dbo].[Cargo] ADD  DEFAULT (sysdatetime()) FOR [FechaCargo]
@@ -520,13 +529,11 @@ GO
 ALTER TABLE [dbo].[Cargo] ADD  DEFAULT ('Activo') FOR [Estado]
 GO
 
-ALTER TABLE [dbo].[Tarifa] ADD  DEFAULT ((1)) FOR [Activa]
+ALTER TABLE [dbo].[Auditoria]  WITH CHECK ADD  CONSTRAINT [FK_Auditoria_Usuario] FOREIGN KEY([IdUsuario])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
 GO
 
-ALTER TABLE [dbo].[Foto] ADD  DEFAULT (sysdatetime()) FOR [FechaCarga]
-GO
-
-ALTER TABLE [dbo].[FirmaConsulta] ADD  DEFAULT (sysdatetime()) FOR [FechaHoraFirma]
+ALTER TABLE [dbo].[Auditoria] CHECK CONSTRAINT [FK_Auditoria_Usuario]
 GO
 
 ALTER TABLE [dbo].[HistorialTurno]  WITH CHECK ADD  CONSTRAINT [FK_HistorialTurno_Turno] FOREIGN KEY([IdTurno])
@@ -541,6 +548,13 @@ REFERENCES [dbo].[Usuario] ([IdUsuario])
 GO
 
 ALTER TABLE [dbo].[HistorialTurno] CHECK CONSTRAINT [FK_HistorialTurno_Usuario]
+GO
+
+ALTER TABLE [dbo].[Tarifa]  WITH CHECK ADD  CONSTRAINT [FK_Tarifa_Usuario] FOREIGN KEY([IdUsuario])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
+GO
+
+ALTER TABLE [dbo].[Tarifa] CHECK CONSTRAINT [FK_Tarifa_Usuario]
 GO
 
 ALTER TABLE [dbo].[PagoCargo]  WITH CHECK ADD  CONSTRAINT [FK_PagoCargo_Cargo] FOREIGN KEY([IdCargo])
@@ -569,6 +583,20 @@ REFERENCES [dbo].[Usuario] ([IdUsuario])
 GO
 
 ALTER TABLE [dbo].[Pago] CHECK CONSTRAINT [FK_Pago_Usuario]
+GO
+
+ALTER TABLE [dbo].[ContactoDeuda]  WITH CHECK ADD  CONSTRAINT [FK_ContactoDeuda_Paciente] FOREIGN KEY([IdPaciente])
+REFERENCES [dbo].[Paciente] ([IdPaciente])
+GO
+
+ALTER TABLE [dbo].[ContactoDeuda] CHECK CONSTRAINT [FK_ContactoDeuda_Paciente]
+GO
+
+ALTER TABLE [dbo].[ContactoDeuda]  WITH CHECK ADD  CONSTRAINT [FK_ContactoDeuda_Usuario] FOREIGN KEY([IdUsuario])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
+GO
+
+ALTER TABLE [dbo].[ContactoDeuda] CHECK CONSTRAINT [FK_ContactoDeuda_Usuario]
 GO
 
 ALTER TABLE [dbo].[ComprobantePago]  WITH CHECK ADD  CONSTRAINT [FK_Comprobante_Paciente] FOREIGN KEY([IdPaciente])
@@ -648,20 +676,6 @@ GO
 ALTER TABLE [dbo].[CuestionarioMedico] CHECK CONSTRAINT [FK_Cuestionario_Version]
 GO
 
-ALTER TABLE [dbo].[ContactoDeuda]  WITH CHECK ADD  CONSTRAINT [FK_ContactoDeuda_Paciente] FOREIGN KEY([IdPaciente])
-REFERENCES [dbo].[Paciente] ([IdPaciente])
-GO
-
-ALTER TABLE [dbo].[ContactoDeuda] CHECK CONSTRAINT [FK_ContactoDeuda_Paciente]
-GO
-
-ALTER TABLE [dbo].[ContactoDeuda]  WITH CHECK ADD  CONSTRAINT [FK_ContactoDeuda_Usuario] FOREIGN KEY([IdUsuario])
-REFERENCES [dbo].[Usuario] ([IdUsuario])
-GO
-
-ALTER TABLE [dbo].[ContactoDeuda] CHECK CONSTRAINT [FK_ContactoDeuda_Usuario]
-GO
-
 ALTER TABLE [dbo].[Notificacion]  WITH CHECK ADD  CONSTRAINT [FK_Notificacion_Consulta] FOREIGN KEY([IdConsulta])
 REFERENCES [dbo].[Consulta] ([IdConsulta])
 GO
@@ -681,62 +695,6 @@ REFERENCES [dbo].[Usuario] ([IdUsuario])
 GO
 
 ALTER TABLE [dbo].[Notificacion] CHECK CONSTRAINT [FK_Notificacion_Usuario]
-GO
-
-ALTER TABLE [dbo].[Consulta]  WITH CHECK ADD  CONSTRAINT [FK_Consulta_Paciente] FOREIGN KEY([IdPaciente])
-REFERENCES [dbo].[Paciente] ([IdPaciente])
-GO
-
-ALTER TABLE [dbo].[Consulta] CHECK CONSTRAINT [FK_Consulta_Paciente]
-GO
-
-ALTER TABLE [dbo].[Auditoria]  WITH CHECK ADD  CONSTRAINT [FK_Auditoria_Usuario] FOREIGN KEY([IdUsuario])
-REFERENCES [dbo].[Usuario] ([IdUsuario])
-GO
-
-ALTER TABLE [dbo].[Auditoria] CHECK CONSTRAINT [FK_Auditoria_Usuario]
-GO
-
-ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Consulta] FOREIGN KEY([IdConsulta])
-REFERENCES [dbo].[Consulta] ([IdConsulta])
-GO
-
-ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Consulta]
-GO
-
-ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Paciente] FOREIGN KEY([IdPaciente])
-REFERENCES [dbo].[Paciente] ([IdPaciente])
-GO
-
-ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Paciente]
-GO
-
-ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Tarifa] FOREIGN KEY([IdTarifa])
-REFERENCES [dbo].[Tarifa] ([IdTarifa])
-GO
-
-ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Tarifa]
-GO
-
-ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Usuario] FOREIGN KEY([IdUsuarioCreador])
-REFERENCES [dbo].[Usuario] ([IdUsuario])
-GO
-
-ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Usuario]
-GO
-
-ALTER TABLE [dbo].[Tarifa]  WITH CHECK ADD  CONSTRAINT [FK_Tarifa_Usuario] FOREIGN KEY([IdUsuario])
-REFERENCES [dbo].[Usuario] ([IdUsuario])
-GO
-
-ALTER TABLE [dbo].[Tarifa] CHECK CONSTRAINT [FK_Tarifa_Usuario]
-GO
-
-ALTER TABLE [dbo].[Procedimiento]  WITH CHECK ADD  CONSTRAINT [FK_Procedimiento_Consulta] FOREIGN KEY([IdConsulta])
-REFERENCES [dbo].[Consulta] ([IdConsulta])
-GO
-
-ALTER TABLE [dbo].[Procedimiento] CHECK CONSTRAINT [FK_Procedimiento_Consulta]
 GO
 
 ALTER TABLE [dbo].[Foto]  WITH CHECK ADD  CONSTRAINT [FK_Foto_Consulta] FOREIGN KEY([IdConsulta])
@@ -774,10 +732,61 @@ GO
 ALTER TABLE [dbo].[FirmaConsulta] CHECK CONSTRAINT [FK_FirmaConsulta_Usuario]
 GO
 
-ALTER TABLE [dbo].[VersionFormularioMedico]  WITH CHECK ADD CHECK  (([Estado]='Retirada' OR [Estado]='Vigente' OR [Estado]='Borrador'))
+ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Consulta] FOREIGN KEY([IdConsulta])
+REFERENCES [dbo].[Consulta] ([IdConsulta])
 GO
 
-ALTER TABLE [dbo].[Usuario]  WITH CHECK ADD CHECK  (([Rol]='Recepcionista' OR [Rol]='Odontologa'))
+ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Consulta]
+GO
+
+ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Paciente] FOREIGN KEY([IdPaciente])
+REFERENCES [dbo].[Paciente] ([IdPaciente])
+GO
+
+ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Paciente]
+GO
+
+ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Tarifa] FOREIGN KEY([IdTarifa])
+REFERENCES [dbo].[Tarifa] ([IdTarifa])
+GO
+
+ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Tarifa]
+GO
+
+ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [FK_Cargo_Usuario] FOREIGN KEY([IdUsuarioCreador])
+REFERENCES [dbo].[Usuario] ([IdUsuario])
+GO
+
+ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [FK_Cargo_Usuario]
+GO
+
+ALTER TABLE [dbo].[Consulta]  WITH CHECK ADD  CONSTRAINT [FK_Consulta_Paciente] FOREIGN KEY([IdPaciente])
+REFERENCES [dbo].[Paciente] ([IdPaciente])
+GO
+
+ALTER TABLE [dbo].[Consulta] CHECK CONSTRAINT [FK_Consulta_Paciente]
+GO
+
+ALTER TABLE [dbo].[Procedimiento]  WITH CHECK ADD  CONSTRAINT [FK_Procedimiento_Consulta] FOREIGN KEY([IdConsulta])
+REFERENCES [dbo].[Consulta] ([IdConsulta])
+GO
+
+ALTER TABLE [dbo].[Procedimiento] CHECK CONSTRAINT [FK_Procedimiento_Consulta]
+GO
+
+ALTER TABLE [dbo].[Tarifa]  WITH CHECK ADD  CONSTRAINT [CK_Tarifa_Importe] CHECK  (([Importe]>=(0)))
+GO
+
+ALTER TABLE [dbo].[Tarifa] CHECK CONSTRAINT [CK_Tarifa_Importe]
+GO
+
+ALTER TABLE [dbo].[Tarifa]  WITH CHECK ADD  CONSTRAINT [CK_Tarifa_Vigencia] CHECK  (([FechaVigenciaHasta] IS NULL OR [FechaVigenciaHasta]>=[FechaVigenciaDesde]))
+GO
+
+ALTER TABLE [dbo].[Tarifa] CHECK CONSTRAINT [CK_Tarifa_Vigencia]
+GO
+
+ALTER TABLE [dbo].[VersionFormularioMedico]  WITH CHECK ADD CHECK  (([Estado]='Retirada' OR [Estado]='Vigente' OR [Estado]='Borrador'))
 GO
 
 ALTER TABLE [dbo].[PagoCargo]  WITH CHECK ADD  CONSTRAINT [CK_PagoCargo_Importe] CHECK  (([ImporteAplicado]>(0)))
@@ -795,7 +804,13 @@ GO
 ALTER TABLE [dbo].[Pago] CHECK CONSTRAINT [CK_Pago_Importe]
 GO
 
+ALTER TABLE [dbo].[ContactoDeuda]  WITH CHECK ADD CHECK  (([MedioContacto]='Otro' OR [MedioContacto]='Presencial' OR [MedioContacto]='Email' OR [MedioContacto]='Telefono'))
+GO
+
 ALTER TABLE [dbo].[ComprobantePago]  WITH CHECK ADD CHECK  (([EstadoRevision]='Rechazado' OR [EstadoRevision]='Verificado' OR [EstadoRevision]='Pendiente'))
+GO
+
+ALTER TABLE [dbo].[Usuario]  WITH CHECK ADD CHECK  (([Rol]='Recepcionista' OR [Rol]='Odontologa'))
 GO
 
 ALTER TABLE [dbo].[Turno]  WITH CHECK ADD CHECK  (([EstadoAsistencia]='Tardanza' OR [EstadoAsistencia]='Ausente' OR [EstadoAsistencia]='Presente' OR [EstadoAsistencia]='Pendiente'))
@@ -814,6 +829,12 @@ ALTER TABLE [dbo].[Turno]  WITH CHECK ADD  CONSTRAINT [CK_Turno_ConfirmacionCons
 GO
 
 ALTER TABLE [dbo].[Turno] CHECK CONSTRAINT [CK_Turno_ConfirmacionConsulta]
+GO
+
+ALTER TABLE [dbo].[Turno]  WITH CHECK ADD  CONSTRAINT [CK_Turno_ConfirmacionRequiereLlegada] CHECK  (([ConsultaRealizada] IS NULL OR [ConsultaRealizada]=(0) OR ([EstadoAsistencia]='Tardanza' OR [EstadoAsistencia]='Presente')))
+GO
+
+ALTER TABLE [dbo].[Turno] CHECK CONSTRAINT [CK_Turno_ConfirmacionRequiereLlegada]
 GO
 
 ALTER TABLE [dbo].[Turno]  WITH CHECK ADD  CONSTRAINT [CK_Turno_Horario] CHECK  (([FechaHoraFin]>[FechaHoraInicio]))
@@ -835,9 +856,6 @@ ALTER TABLE [dbo].[Disponibilidad]  WITH CHECK ADD  CONSTRAINT [CK_Disponibilida
 GO
 
 ALTER TABLE [dbo].[Disponibilidad] CHECK CONSTRAINT [CK_Disponibilidad_Horario]
-GO
-
-ALTER TABLE [dbo].[ContactoDeuda]  WITH CHECK ADD CHECK  (([MedioContacto]='Otro' OR [MedioContacto]='Presencial' OR [MedioContacto]='Email' OR [MedioContacto]='Telefono'))
 GO
 
 ALTER TABLE [dbo].[Notificacion]  WITH CHECK ADD CHECK  (([Estado]='Resuelta' OR [Estado]='Revisada' OR [Estado]='Pendiente'))
@@ -868,18 +886,6 @@ ALTER TABLE [dbo].[Cargo]  WITH CHECK ADD  CONSTRAINT [CK_Cargo_Importe] CHECK  
 GO
 
 ALTER TABLE [dbo].[Cargo] CHECK CONSTRAINT [CK_Cargo_Importe]
-GO
-
-ALTER TABLE [dbo].[Tarifa]  WITH CHECK ADD  CONSTRAINT [CK_Tarifa_Importe] CHECK  (([Importe]>=(0)))
-GO
-
-ALTER TABLE [dbo].[Tarifa] CHECK CONSTRAINT [CK_Tarifa_Importe]
-GO
-
-ALTER TABLE [dbo].[Tarifa]  WITH CHECK ADD  CONSTRAINT [CK_Tarifa_Vigencia] CHECK  (([FechaVigenciaHasta] IS NULL OR [FechaVigenciaHasta]>=[FechaVigenciaDesde]))
-GO
-
-ALTER TABLE [dbo].[Tarifa] CHECK CONSTRAINT [CK_Tarifa_Vigencia]
 GO
 
 SET ANSI_NULLS ON
@@ -1017,6 +1023,49 @@ END;
 GO
 
 ALTER TABLE [dbo].[Pago] ENABLE TRIGGER [TR_Pago_ProtegerAplicaciones]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- 1. No cambiar el rol de una odontóloga que ya tiene actividad
+------------------------------------------------------------------
+CREATE TRIGGER TR_Usuario_ProtegerRolOdontologa
+ON Usuario
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT UPDATE(Rol)
+        RETURN;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN deleted d ON d.IdUsuario = i.IdUsuario
+        WHERE d.Rol = 'Odontologa'
+          AND i.Rol <> 'Odontologa'
+          AND (
+              EXISTS (SELECT 1 FROM Turno t WHERE t.IdOdontologa = i.IdUsuario)
+              OR EXISTS (SELECT 1 FROM Turno t WHERE t.IdUsuarioConfirmaConsulta = i.IdUsuario)
+              OR EXISTS (SELECT 1 FROM Disponibilidad x WHERE x.IdOdontologa = i.IdUsuario)
+          )
+    )
+    BEGIN
+        THROW 50014,
+            'No se puede cambiar el rol de una odontologa que tiene turnos, disponibilidad o atenciones confirmadas.',
+            1;
+    END;
+END;
+GO
+
+ALTER TABLE [dbo].[Usuario] ENABLE TRIGGER [TR_Usuario_ProtegerRolOdontologa]
 GO
 
 SET ANSI_NULLS ON
@@ -1299,6 +1348,65 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 
+------------------------------------------------------------------
+-- 1 y 2. Roles en Turno
+------------------------------------------------------------------
+CREATE TRIGGER TR_Turno_ValidarRoles
+ON Turno
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Solo se revisan las filas donde cambió la persona asignada.
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        LEFT JOIN deleted d ON d.IdTurno = i.IdTurno
+        INNER JOIN Usuario u ON u.IdUsuario = i.IdOdontologa
+        WHERE (d.IdTurno IS NULL OR d.IdOdontologa <> i.IdOdontologa)
+          AND u.Rol <> 'Odontologa'
+    )
+    BEGIN
+        THROW 50011,
+            'Los turnos y la disponibilidad solo se asignan a usuarios con rol Odontologa.',
+            1;
+    END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        LEFT JOIN deleted d ON d.IdTurno = i.IdTurno
+        INNER JOIN Usuario u ON u.IdUsuario = i.IdUsuarioConfirmaConsulta
+        WHERE (d.IdTurno IS NULL
+               OR d.IdUsuarioConfirmaConsulta IS NULL
+               OR d.IdUsuarioConfirmaConsulta <> i.IdUsuarioConfirmaConsulta)
+          AND u.Rol <> 'Odontologa'
+    )
+    BEGIN
+        THROW 50012,
+            'Solo una odontologa puede confirmar que la atencion se realizo.',
+            1;
+    END;
+END;
+GO
+
+ALTER TABLE [dbo].[Turno] ENABLE TRIGGER [TR_Turno_ValidarRoles]
+GO
+
+EXEC sp_settriggerorder @triggername=N'[dbo].[TR_Turno_ValidarRoles]', @order=N'First', @stmttype=N'INSERT'
+GO
+
+EXEC sp_settriggerorder @triggername=N'[dbo].[TR_Turno_ValidarRoles]', @order=N'First', @stmttype=N'UPDATE'
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
 CREATE TRIGGER TR_Disponibilidad_DetectarConflictos
 ON Disponibilidad
 AFTER INSERT, UPDATE, DELETE
@@ -1354,6 +1462,46 @@ END;
 GO
 
 ALTER TABLE [dbo].[Disponibilidad] ENABLE TRIGGER [TR_Disponibilidad_DetectarConflictos]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- 1. Roles en Disponibilidad
+------------------------------------------------------------------
+CREATE TRIGGER TR_Disponibilidad_ValidarOdontologa
+ON Disponibilidad
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN Usuario u ON u.IdUsuario = i.IdOdontologa
+        WHERE u.Rol <> 'Odontologa'
+    )
+    BEGIN
+        THROW 50011,
+            'Los turnos y la disponibilidad solo se asignan a usuarios con rol Odontologa.',
+            1;
+    END;
+END;
+GO
+
+ALTER TABLE [dbo].[Disponibilidad] ENABLE TRIGGER [TR_Disponibilidad_ValidarOdontologa]
+GO
+
+EXEC sp_settriggerorder @triggername=N'[dbo].[TR_Disponibilidad_ValidarOdontologa]', @order=N'First', @stmttype=N'INSERT'
+GO
+
+EXEC sp_settriggerorder @triggername=N'[dbo].[TR_Disponibilidad_ValidarOdontologa]', @order=N'First', @stmttype=N'UPDATE'
 GO
 
 SET ANSI_NULLS ON
@@ -1425,5 +1573,48 @@ END;
 GO
 
 ALTER TABLE [dbo].[Cargo] ENABLE TRIGGER [TR_Cargo_ProtegerPagosAplicados]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+------------------------------------------------------------------
+-- 4. Crear turnos con duración por defecto
+------------------------------------------------------------------
+CREATE PROCEDURE usp_CrearTurno
+    @IdPaciente      INT,
+    @IdOdontologa    INT,
+    @FechaHoraInicio DATETIME2,
+    @DuracionMinutos INT = 30,
+    @Observaciones   NVARCHAR(1000) = NULL,
+    @IdTurno         INT = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @DuracionMinutos IS NULL OR @DuracionMinutos <= 0
+    BEGIN
+        THROW 50015,
+            'La duracion del turno debe ser mayor a cero minutos.',
+            1;
+    END;
+
+    -- Superposición, disponibilidad, roles e historial los controlan
+    -- los triggers de Turno.
+    INSERT INTO Turno (IdPaciente, IdOdontologa, FechaHoraInicio, FechaHoraFin, Observaciones)
+    VALUES (
+        @IdPaciente,
+        @IdOdontologa,
+        @FechaHoraInicio,
+        DATEADD(MINUTE, @DuracionMinutos, @FechaHoraInicio),
+        @Observaciones
+    );
+
+    SET @IdTurno = SCOPE_IDENTITY();
+END;
 GO
 

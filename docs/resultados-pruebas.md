@@ -5,13 +5,14 @@ Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** de 49 pruebas, las 45 que prueban lo que los triggers y restricciones dicen hacer dieron **OK**. Las 4 marcadas **[Hueco]** fallan a propósito: son reglas de negocio que la base todavía no controla.
+**Resumen:** las 58 pruebas dan **OK**. Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
 | Fecha | Cambio |
 |---|---|
 | 2/12/2026 | Primera corrida: 27 OK, 9 huecos |
 | 2/12/2026 | Migración 02 (conflictos de disponibilidad): se resolvió el hueco de disponibilidad y se agregaron pruebas. 36 OK, 8 huecos |
 | 2/12/2026 | Migración 03 (integridad de pagos): se resolvieron los 4 huecos de pagos y se agregaron pruebas. 45 OK, 4 huecos |
+| 2/12/2026 | Migración 04 (roles y turnos): se resolvieron los últimos 4 huecos y se agregaron pruebas. 58 OK, 0 huecos |
 
 ## Cómo correrlas
 
@@ -37,10 +38,21 @@ sqlcmd -S ".\SQLEXPRESS" -E -C -W -s "|" -f 65001 -i "base-de-datos\pruebas\01_p
 | 10 | Registrar llegada (Presente) y confirmar la atención | Permitido | ✅ OK |
 | 11 | Marcar Presente sin hora de llegada | Error 547 (CHECK) | ✅ OK |
 | 12 | Confirmar la atención sin indicar quién confirma | Error 547 (CHECK) | ✅ OK |
-| 13 | [Hueco] Confirmar la atención de un paciente marcado Ausente | Rechazo | ❌ Se permite |
-| 14 | [Hueco] Una recepcionista confirma la atención | Rechazo | ❌ Se permite |
-| 15 | [Hueco] Dar un turno con una recepcionista como odontóloga | Rechazo | ❌ Se permite |
-| 16 | [Hueco] Turno sin hora de fin (30 min por defecto) | Permitido | ❌ Error 515 (fin obligatorio) |
+| 13 | Confirmar la atención de un paciente marcado Ausente | Error 547 (CHECK) | ✅ OK |
+| 14 | Confirmar la atención sin registrar antes la llegada | Error 547 (CHECK) | ✅ OK |
+| 15 | Confirmar la atención de un paciente que llegó tarde | Permitido | ✅ OK |
+| 16 | Una recepcionista confirma la atención | Error 50012 | ✅ OK |
+| 17 | La recepcionista registra la llegada y la odontóloga confirma | Permitido | ✅ OK |
+| 18 | Dar un turno con una recepcionista como odontóloga | Error 50011 | ✅ OK |
+| 19 | Cargar disponibilidad a nombre de una recepcionista | Error 50011 | ✅ OK |
+| 20 | Cambiar el rol de una odontóloga que tiene disponibilidad cargada | Error 50014 | ✅ OK |
+| 21 | Cambiar el rol de una odontóloga recién cargada, sin actividad | Permitido | ✅ OK |
+| 22 | `usp_CrearTurno` sin duración: el turno dura 30 minutos | Permitido | ✅ OK |
+| 23 | `usp_CrearTurno` con duración de 45 minutos | Permitido | ✅ OK |
+| 24 | `usp_CrearTurno` respeta las reglas: turno superpuesto | Error 50004 | ✅ OK |
+| 25 | `usp_CrearTurno` con duración cero | Error 50015 | ✅ OK |
+
+Las pruebas 13, 16, 18 y 22 eran huecos antes de la migración 04. La duración por defecto se resuelve con el procedimiento `usp_CrearTurno`: un `INSERT` directo en `Turno` sigue exigiendo `FechaHoraFin`, porque es obligatoria y SQL Server rechaza la fila antes de que corra cualquier trigger.
 
 ## Disponibilidad y conflictos ([02_prueba_disponibilidad.sql](../base-de-datos/pruebas/02_prueba_disponibilidad.sql))
 
@@ -91,9 +103,8 @@ Las pruebas 10 a 18 eran huecos antes de la migración 03: `TR_PagoCargo_Validar
 
 ## Conclusión
 
-- Los 8 triggers **funcionan** tal como están escritos.
+- Los 11 triggers y el procedimiento `usp_CrearTurno` **funcionan** tal como están escritos.
 - ~~Disponibilidad: bloquear o avisar~~ → resuelto en la migración 02 (avisar y marcar).
 - ~~Pagos: faltan controles en `Cargo` y `Pago`~~ → resuelto en la migración 03.
-- Los huecos que quedan se agrupan en dos temas:
-  1. **Roles:** nada verifica que quien atiende o confirma sea una odontóloga.
-  2. **Coherencia del turno:** se puede confirmar la atención de un paciente ausente, y la duración de 30 minutos por defecto no existe.
+- ~~Roles y coherencia del turno~~ → resuelto en la migración 04.
+- Lo que falta ya no son huecos de las reglas existentes, sino funcionalidades sin construir (ver el diagnóstico): saldos y alertas de deuda, obras sociales, odontóloga y turno en `Consulta`, versiones de cuestionarios protegidas y auditoría.

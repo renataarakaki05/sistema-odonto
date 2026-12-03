@@ -84,6 +84,24 @@ Reglas:
 
 **Claves de Data Protection:** cifran las cookies y las claves de las apps. Localmente quedan en el perfil de Windows. En Azure hay que guardarlas en un lugar persistente (`DataProtection:DirectorioClaves`, o Blob Storage + Key Vault): si se pierden, se cierran todas las sesiones y hay que restablecer la app de cada usuaria.
 
+## Pacientes
+
+Ambas usuarias pueden ver, cargar y editar pacientes.
+
+- **Búsqueda:** por apellido, nombre o DNI, sin importar mayúsculas ni acentos ("lopez" encuentra a "López"). Si se escriben varias palabras, tienen que aparecer todas.
+- **DNI:** se guarda sin puntos ni espacios ("30.123.456" queda como "30123456"), así que no se puede cargar dos veces el mismo paciente escribiéndolo distinto.
+- **Obra social:** por ahora es una lista fija (OSDE, Swiss Medical, Galeno, Medifé o particular). Cuando llegue la lista de precios pasa a una tabla con sus planes y tarifas.
+- **Antecedentes:** alergias, enfermedades, medicación y observaciones. Los marcados como alerta se muestran destacados en rojo al abrir la ficha. No se editan ni se borran: se dan de baja, y queda registrado quién y cuándo.
+- **Deuda:** la ficha y la lista muestran lo que debe el paciente; si está vencida (más de 3 días), avisa que no se le pueden dar turnos nuevos.
+- Los pacientes no se borran (tienen historia clínica, turnos y cobros).
+
+## Pendiente antes de publicar en Azure
+
+- **Hora:** Azure SQL Database trabaja siempre en UTC. Las vistas y valores por defecto de la base que usan `SYSDATETIME()`/`GETDATE()` (por ejemplo, los días de deuda) darían 3 horas de diferencia. La aplicación ya manda la hora argentina en lo nuevo; falta revisar la base.
+- **Claves de Data Protection** en un lugar persistente (ver arriba).
+- **Rutas del frontend:** al recargar `/pacientes/7`, el servidor tiene que devolver `index.html` (`MapFallbackToFile`).
+- **IP real detrás del proxy** de App Service (`ForwardedHeaders`) para que el límite de intentos por IP funcione.
+
 ## Pruebas de la API
 
 Las pruebas de integración (`tests/SistemaOdonto.Pruebas.Integracion`) levantan la API completa contra una base creada con el migrador para esa corrida, y la borran al final. Necesitan un SQL Server:

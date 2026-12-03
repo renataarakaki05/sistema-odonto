@@ -1,4 +1,6 @@
 using SistemaOdonto.Api.Autenticacion;
+using SistemaOdonto.Api.Comun;
+using SistemaOdonto.Api.Pacientes;
 using SistemaOdonto.Aplicacion;
 using SistemaOdonto.Infraestructura;
 
@@ -6,6 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ManejadorErrores>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
 builder.Services.AgregarAplicacion();
 builder.Services.AgregarInfraestructura(builder.Configuration);
 builder.Services.AgregarAutenticacion(builder.Environment);
@@ -21,6 +26,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -29,6 +35,7 @@ app.UseRateLimiter();
 // Para el monitoreo de Azure App Service: responde si la API está levantada.
 app.MapGet("/api/salud", () => Results.Ok(new { estado = "ok" })).AllowAnonymous();
 app.MapearAutenticacion();
+app.MapearPacientes();
 
 await app.RunAsync();
 return 0;

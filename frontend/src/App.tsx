@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
 import { salir, usuarioActual, type Usuario } from './api/autenticacion'
 import { ErrorApi } from './api/cliente'
 import { PantallaIngreso } from './autenticacion/PantallaIngreso'
+import { FichaPaciente } from './pacientes/FichaPaciente'
+import { FormularioPaciente } from './pacientes/FormularioPaciente'
+import { ListaPacientes } from './pacientes/ListaPacientes'
 
-const secciones = ['Agenda', 'Pacientes', 'Cobros y deudas'] as const
 const nombresRol: Record<Usuario['rol'], string> = { Odontologa: 'Odontóloga', Recepcionista: 'Recepcionista' }
 
 type Estado = { tipo: 'cargando' } | { tipo: 'sin-sesion' } | { tipo: 'con-sesion'; usuario: Usuario } | { tipo: 'error'; mensaje: string }
@@ -42,7 +45,15 @@ function App() {
       return <PantallaIngreso alIngresar={(usuario) => setEstado({ tipo: 'con-sesion', usuario })} />
   }
 
-  const { usuario } = estado
+  return (
+    <BrowserRouter>
+      <AplicacionConSesion usuario={estado.usuario} alSalir={cerrarSesion} />
+    </BrowserRouter>
+  )
+}
+
+/** Todo lo que se ve con la sesión abierta. Separado del router para poder probarlo con MemoryRouter. */
+export function AplicacionConSesion({ usuario, alSalir }: { usuario: Usuario; alSalir: () => void }) {
   return (
     <div className="app">
       <header className="encabezado">
@@ -51,20 +62,29 @@ function App() {
           <span>
             {usuario.nombre} · {nombresRol[usuario.rol]}
           </span>
-          <button type="button" onClick={cerrarSesion}>
+          <button type="button" onClick={alSalir}>
             Salir
           </button>
         </div>
       </header>
       <nav className="menu" aria-label="Secciones">
-        {secciones.map((s) => (
-          <button key={s} type="button" disabled>
-            {s}
-          </button>
-        ))}
+        <button type="button" disabled title="Próximamente">
+          Agenda
+        </button>
+        <NavLink to="/pacientes">Pacientes</NavLink>
+        <button type="button" disabled title="Próximamente">
+          Cobros y deudas
+        </button>
       </nav>
       <main className="contenido">
-        <p>Las secciones se habilitan a medida que se construyen.</p>
+        <Routes>
+          <Route path="/" element={<Navigate to="/pacientes" replace />} />
+          <Route path="/pacientes" element={<ListaPacientes />} />
+          <Route path="/pacientes/nuevo" element={<FormularioPaciente />} />
+          <Route path="/pacientes/:id" element={<FichaPaciente />} />
+          <Route path="/pacientes/:id/editar" element={<FormularioPaciente />} />
+          <Route path="*" element={<p className="seccion">Esta página no existe.</p>} />
+        </Routes>
       </main>
     </div>
   )

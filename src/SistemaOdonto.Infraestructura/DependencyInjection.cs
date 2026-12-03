@@ -26,6 +26,7 @@ public static class DependencyInjection
             proteccion.PersistKeysToFileSystem(new DirectoryInfo(directorioClaves));
 
         servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
+        servicios.AddScoped<Aplicacion.Pacientes.IRepositorioPacientes, Pacientes.RepositorioPacientes>();
         servicios.AddSingleton<IHasheadorContrasenas, HasheadorContrasenas>();
         servicios.AddSingleton<IProtectorSecretos, ProtectorSecretos>();
         return servicios;

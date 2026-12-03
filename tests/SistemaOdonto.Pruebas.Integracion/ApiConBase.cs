@@ -69,6 +69,43 @@ public sealed class ApiConBase : WebApplicationFactory<Program>, IAsyncLifetime
         return usuaria;
     }
 
+    /// <summary>Cliente con una usuaria nueva que ya completó el ingreso (contraseña y código).</summary>
+    public async Task<(HttpClient Cliente, Usuario Usuaria)> ClienteConSesionAsync(string rol = Roles.Recepcionista)
+    {
+        const string clave = "clave-de-prueba-larga";
+        var usuaria = await CrearUsuariaAsync(clave, rol);
+        var cliente = CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        (await System.Net.Http.Json.HttpClientJsonExtensions.PostAsJsonAsync(cliente, "/api/auth/ingresar", new { email = usuaria.Email, contrasena = clave }))
+            .EnsureSuccessStatusCode();
+        await cliente.GetAsync("/api/auth/app-autenticacion");
+
+        var secretoProtegido = await ConUsuariaAsync(usuaria.IdUsuario, (u, _) => Task.FromResult(u.SecretoTotp!));
+        var secreto = Services.GetRequiredService<IProtectorSecretos>().Desproteger(secretoProtegido);
+        var codigo = Totp.Codigo(secreto, Totp.Paso(DateTimeOffset.UtcNow));
+        (await System.Net.Http.Json.HttpClientJsonExtensions.PostAsJsonAsync(cliente, "/api/auth/codigo", new { codigo }))
+            .EnsureSuccessStatusCode();
+        return (cliente, usuaria);
+    }
+
+    /// <summary>SQL directo sobre la base de prueba, para preparar datos de otros módulos (cargos, etc.).</summary>
+    public async Task EjecutarSqlAsync(string sql)
+    {
+        await using var cn = new SqlConnection(_cadena);
+        await cn.OpenAsync();
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = sql;
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task<T> EscalarSqlAsync<T>(string sql)
+    {
+        await using var cn = new SqlConnection(_cadena);
+        await cn.OpenAsync();
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = sql;
+        return (T)(await cmd.ExecuteScalarAsync())!;
+    }
+
     public async Task<T> ConUsuariaAsync<T>(int idUsuario, Func<Usuario, IRepositorioUsuarios, Task<T>> accion)
     {
         using var alcance = Services.CreateScope();

@@ -3,12 +3,24 @@ export class ErrorApi extends Error {
   readonly estado: number
   /** false si el servidor no explicó el error (por ejemplo, un 401 por sesión vencida). */
   readonly conDetalle: boolean
+  /** Errores por campo (validaciones del formulario). */
+  readonly errores: Record<string, string>
 
-  constructor(estado: number, mensaje: string, conDetalle = false) {
+  constructor(estado: number, mensaje: string, conDetalle = false, errores: Record<string, string> = {}) {
     super(mensaje)
     this.estado = estado
     this.conDetalle = conDetalle
+    this.errores = errores
   }
+}
+
+function leerErrores(problema: object): Record<string, string> {
+  if (!('errors' in problema) || typeof problema.errors !== 'object' || problema.errors === null) return {}
+  const errores: Record<string, string> = {}
+  for (const [campo, mensajes] of Object.entries(problema.errors)) {
+    if (Array.isArray(mensajes) && typeof mensajes[0] === 'string') errores[campo] = mensajes[0]
+  }
+  return errores
 }
 
 const mensajesPorEstado: Record<number, string> = {
@@ -37,7 +49,7 @@ export async function pedir<T>(url: string, opciones: { metodo?: string; cuerpo?
     try {
       const problema: unknown = await respuesta.json()
       if (typeof problema === 'object' && problema !== null && 'detail' in problema && typeof problema.detail === 'string')
-        throw new ErrorApi(respuesta.status, problema.detail, true)
+        throw new ErrorApi(respuesta.status, problema.detail, true, leerErrores(problema))
     } catch (e) {
       if (e instanceof ErrorApi) throw e
       // Sin cuerpo JSON: queda el mensaje genérico.

@@ -1,7 +1,22 @@
 using Microsoft.EntityFrameworkCore;
+using SistemaOdonto.Dominio.Pacientes;
 using SistemaOdonto.Dominio.Usuarios;
 
 namespace SistemaOdonto.Infraestructura.Datos;
+
+/// <summary>Fila de vw_DeudaPaciente (solo lectura).</summary>
+public sealed class VistaDeuda
+{
+    public int IdPaciente { get; init; }
+    public decimal DeudaTotal { get; init; }
+}
+
+/// <summary>Fila de vw_AlertaDeuda: pacientes con deuda de más de 3 días (solo lectura).</summary>
+public sealed class VistaAlertaDeuda
+{
+    public int IdPaciente { get; init; }
+    public decimal DeudaVencida { get; init; }
+}
 
 /// <summary>
 /// Acceso a la base con EF Core. El esquema lo manejan los scripts de base-de-datos/ (migrador
@@ -10,6 +25,9 @@ namespace SistemaOdonto.Infraestructura.Datos;
 public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : DbContext(opciones)
 {
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Paciente> Pacientes => Set<Paciente>();
+    public DbSet<VistaDeuda> Deudas => Set<VistaDeuda>();
+    public DbSet<VistaAlertaDeuda> AlertasDeuda => Set<VistaAlertaDeuda>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -26,6 +44,47 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
             e.Property(u => u.BloqueadoHasta).HasColumnType("datetime2(0)");
             e.Property(u => u.TotpConfirmadoEn).HasColumnType("datetime2(0)");
             e.Ignore(u => u.TieneTotpConfirmado);
+        });
+
+        modelo.Entity<Paciente>(e =>
+        {
+            e.ToTable("Paciente");
+            e.HasKey(p => p.IdPaciente);
+            e.Property(p => p.Dni).HasColumnName("DNI").HasMaxLength(20).IsUnicode(false);
+            foreach (var (propiedad, largo) in new[]
+            {
+                (nameof(Paciente.Nombre), 100), (nameof(Paciente.Apellido), 100), (nameof(Paciente.Direccion), 200),
+                (nameof(Paciente.Localidad), 100), (nameof(Paciente.CodigoPostal), 15), (nameof(Paciente.Email), 150),
+                (nameof(Paciente.Telefono), 30), (nameof(Paciente.TelefonoLaboral), 30), (nameof(Paciente.Empresa), 100),
+                (nameof(Paciente.ObraSocial), 100), (nameof(Paciente.NumeroAfiliado), 50), (nameof(Paciente.PlanCobertura), 100),
+            })
+            {
+                e.Property(propiedad).HasMaxLength(largo).IsUnicode(false);
+            }
+            e.HasMany(p => p.Antecedentes).WithOne().HasForeignKey(a => a.IdPaciente);
+            e.Navigation(p => p.Antecedentes).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelo.Entity<AntecedentePaciente>(e =>
+        {
+            e.ToTable("AntecedentePaciente");
+            e.HasKey(a => a.IdAntecedente);
+            e.Property(a => a.Tipo).HasMaxLength(20).IsUnicode(false);
+            e.Property(a => a.Descripcion).HasMaxLength(500);
+            e.Ignore(a => a.Vigente);
+        });
+
+        modelo.Entity<VistaDeuda>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("vw_DeudaPaciente");
+            e.Property(v => v.DeudaTotal).HasPrecision(12, 2);
+        });
+        modelo.Entity<VistaAlertaDeuda>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("vw_AlertaDeuda");
+            e.Property(v => v.DeudaVencida).HasPrecision(12, 2);
         });
     }
 }

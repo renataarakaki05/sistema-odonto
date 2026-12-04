@@ -3,6 +3,7 @@ using SistemaOdonto.Api.Autenticacion;
 using SistemaOdonto.Api.Cobros;
 using SistemaOdonto.Api.Comun;
 using SistemaOdonto.Api.Consultas;
+using SistemaOdonto.Api.ObrasSociales;
 using SistemaOdonto.Api.Pacientes;
 using SistemaOdonto.Aplicacion;
 using SistemaOdonto.Infraestructura;
@@ -42,6 +43,7 @@ app.MapearPacientes();
 app.MapearAgenda();
 app.MapearCobros();
 app.MapearConsultas();
+app.MapearObrasSociales();
 
 await app.RunAsync();
 return 0;

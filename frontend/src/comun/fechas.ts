@@ -40,3 +40,11 @@ export const diaLargo = (d: Date) => `${nombreDia.format(d)} ${d.getDate()}/${d.
 
 /** "8 de enero" */
 export const fechaLarga = (d: Date) => nombreFecha.format(d)
+
+/** Años cumplidos a una fecha ("AAAA-MM-DD"). */
+export function edad(fechaNacimiento: string, hoy = new Date()) {
+  const [a, m, d] = fechaNacimiento.split('-').map(Number)
+  let anios = hoy.getFullYear() - a
+  if (hoy.getMonth() + 1 < m || (hoy.getMonth() + 1 === m && hoy.getDate() < d)) anios--
+  return anios
+}

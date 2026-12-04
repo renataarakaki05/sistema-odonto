@@ -29,6 +29,8 @@ public static class DependencyInjection
 
         servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
         servicios.AddScoped<Aplicacion.Pacientes.IRepositorioPacientes, Pacientes.RepositorioPacientes>();
+        servicios.AddScoped<Aplicacion.ObrasSociales.IRepositorioObrasSociales, ObrasSociales.RepositorioObrasSociales>();
+        servicios.AddSingleton<Aplicacion.ObrasSociales.ILectorPlanilla, ObrasSociales.LectorPlanillaXlsx>();
         servicios.AddScoped<Aplicacion.Agenda.IRepositorioAgenda, Agenda.RepositorioAgenda>();
         servicios.AddScoped<Aplicacion.Cobros.IRepositorioCobros, Cobros.RepositorioCobros>();
         servicios.AddScoped<Aplicacion.Consultas.IRepositorioConsultas, Consultas.RepositorioConsultas>();

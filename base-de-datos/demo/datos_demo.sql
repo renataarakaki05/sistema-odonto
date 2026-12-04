@@ -54,10 +54,21 @@ INSERT INTO #Pac (N, Nombre, Apellido, DNI, Nacimiento, Telefono, Email, ObraSoc
  (11, N'Lara',      N'Domínguez', '90000011', DATEADD(YEAR, -30, @Hoy), '11 0000-0011', 'lara.dominguez@ejemplo.com', NULL,             NULL,        NULL,         '12:00'),
  (12, N'Nicolás',   N'Ruiz',      '90000012', DATEADD(YEAR, -9,  @Hoy), '11 0000-0012', NULL,                         N'Medifé',        'DEMO-0012', N'Bronce 270','12:30');
 
-INSERT INTO Paciente (Nombre, Apellido, DNI, FechaNacimiento, Telefono, Email, ObraSocial, NumeroAfiliado, PlanCobertura, Localidad)
+-- Las obras sociales y los planes de Galeno y Medifé los carga la migración 15; los de OSDE y Swiss
+-- Medical todavía no los mandó el consultorio, así que para la demo se agregan los que usan estos pacientes.
+INSERT INTO PlanObraSocial (IdObraSocial, Nombre)
+SELECT DISTINCT o.IdObraSocial, p.PlanCob
+FROM #Pac p JOIN ObraSocial o ON o.Nombre = p.ObraSocial
+WHERE p.PlanCob IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM PlanObraSocial x WHERE x.IdObraSocial = o.IdObraSocial AND x.Nombre = p.PlanCob);
+
+INSERT INTO Paciente (Nombre, Apellido, DNI, FechaNacimiento, Telefono, Email, IdObraSocial, NumeroAfiliado, IdPlan, Localidad)
 -- Se corre el cumpleaños entre 40 y 359 días para atrás: la edad no cambia y no cumplen todos hoy.
-SELECT Nombre, Apellido, DNI, DATEADD(DAY, -(N * 29 + 11), Nacimiento), Telefono, Email, ObraSocial, Afiliado, PlanCob, N'Localidad Demo'
-FROM #Pac ORDER BY N;
+SELECT p.Nombre, p.Apellido, p.DNI, DATEADD(DAY, -(p.N * 29 + 11), p.Nacimiento), p.Telefono, p.Email, o.IdObraSocial, p.Afiliado, pl.IdPlan, N'Localidad Demo'
+FROM #Pac p
+LEFT JOIN ObraSocial o ON o.Nombre = p.ObraSocial
+LEFT JOIN PlanObraSocial pl ON pl.IdObraSocial = o.IdObraSocial AND pl.Nombre = p.PlanCob
+ORDER BY p.N;
 
 UPDATE p SET IdPaciente = x.IdPaciente FROM #Pac p JOIN Paciente x ON x.DNI = p.DNI;
 

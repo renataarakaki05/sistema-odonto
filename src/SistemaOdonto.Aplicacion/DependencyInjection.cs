@@ -10,6 +10,7 @@ public static class DependencyInjection
         servicios.AddSingleton(TimeProvider.System);
         servicios.AddScoped<ServicioAutenticacion>();
         servicios.AddScoped<Pacientes.ServicioPacientes>();
+        servicios.AddScoped<ObrasSociales.ServicioObrasSociales>();
         servicios.AddScoped<Agenda.ServicioAgenda>();
         servicios.AddScoped<Cobros.ServicioCobros>();
         servicios.AddScoped<Consultas.ServicioConsultas>();

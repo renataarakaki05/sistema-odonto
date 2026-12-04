@@ -14,7 +14,7 @@ const paciente = {
   id: 7,
   datos: {
     nombre: 'Lucía', apellido: 'Gómez', dni: '30123456', fechaNacimiento: null, direccion: null, localidad: null, codigoPostal: null,
-    email: null, telefono: null, telefonoLaboral: null, empresa: null, obraSocial: 'OSDE', numeroAfiliado: null, planCobertura: null,
+    email: null, telefono: null, telefonoLaboral: null, empresa: null, idObraSocial: null, numeroAfiliado: null, idPlan: null,
   },
   antecedentes: [],
   deuda: 0,

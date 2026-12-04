@@ -1,8 +1,10 @@
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ErrorApi } from '../api/cliente'
-import { actualizarPaciente, crearPaciente, obtenerCatalogos, obtenerPaciente, type DatosPaciente } from '../api/pacientes'
+import { obtenerObrasSociales, textoEdades, type ObraSocial } from '../api/obrasSociales'
+import { actualizarPaciente, crearPaciente, obtenerPaciente, type DatosPaciente } from '../api/pacientes'
 import { Campo } from '../comun/Campo'
+import { edad } from '../comun/fechas'
 import { useDatos } from '../comun/useDatos'
 
 const vacio: DatosPaciente = {
@@ -17,9 +19,9 @@ const vacio: DatosPaciente = {
   telefono: null,
   telefonoLaboral: null,
   empresa: null,
-  obraSocial: null,
+  idObraSocial: null,
   numeroAfiliado: null,
-  planCobertura: null,
+  idPlan: null,
 }
 
 /** Alta (/pacientes/nuevo) y edición (/pacientes/:id/editar) de la ficha. */
@@ -28,7 +30,7 @@ export function FormularioPaciente() {
   const idPaciente = id ? Number(id) : null
   const [estado] = useDatos(
     async () => ({
-      catalogos: await obtenerCatalogos(),
+      obrasSociales: await obtenerObrasSociales(),
       datos: idPaciente ? (await obtenerPaciente(idPaciente)).datos : vacio,
     }),
     [idPaciente],
@@ -41,10 +43,10 @@ export function FormularioPaciente() {
         {estado.mensaje}
       </p>
     )
-  return <Formulario idPaciente={idPaciente} inicial={estado.datos.datos} obrasSociales={estado.datos.catalogos.obrasSociales} />
+  return <Formulario idPaciente={idPaciente} inicial={estado.datos.datos} obrasSociales={estado.datos.obrasSociales} />
 }
 
-function Formulario({ idPaciente, inicial, obrasSociales }: { idPaciente: number | null; inicial: DatosPaciente; obrasSociales: string[] }) {
+function Formulario({ idPaciente, inicial, obrasSociales }: { idPaciente: number | null; inicial: DatosPaciente; obrasSociales: ObraSocial[] }) {
   const navegar = useNavigate()
   const [datos, setDatos] = useState(inicial)
   const [errores, setErrores] = useState<Record<string, string>>({})
@@ -79,7 +81,16 @@ function Formulario({ idPaciente, inicial, obrasSociales }: { idPaciente: number
     </Campo>
   )
 
-  const particular = datos.obraSocial === null
+  const particular = datos.idObraSocial === null
+  // Se ofrecen las activas, y la que ya tenía el paciente aunque esté dada de baja.
+  const opcionesObra = obrasSociales.filter((o) => o.activa || o.id === inicial.idObraSocial)
+  const obra = obrasSociales.find((o) => o.id === datos.idObraSocial)
+  const opcionesPlan = obra?.planes.filter((p) => p.activo || p.id === inicial.idPlan) ?? []
+  const plan = obra?.planes.find((p) => p.id === datos.idPlan)
+  const edadPaciente = datos.fechaNacimiento ? edad(datos.fechaNacimiento) : null
+  const fueraDeEdad =
+    plan && edadPaciente !== null &&
+    ((plan.edadMinima !== null && edadPaciente < plan.edadMinima) || (plan.edadMaxima !== null && edadPaciente > plan.edadMaxima))
 
   return (
     <section className="seccion">
@@ -106,27 +117,49 @@ function Formulario({ idPaciente, inicial, obrasSociales }: { idPaciente: number
 
         <fieldset>
           <legend>Cobertura</legend>
-          <Campo etiqueta="Obra social" error={errores.obraSocial}>
+          <Campo etiqueta="Obra social" error={errores.idObraSocial}>
             <select
-              value={datos.obraSocial ?? ''}
+              value={datos.idObraSocial ?? ''}
               onChange={(e) =>
                 setDatos((d) => ({
                   ...d,
-                  obraSocial: e.target.value || null,
-                  ...(e.target.value ? {} : { numeroAfiliado: null, planCobertura: null }),
+                  idObraSocial: e.target.value ? Number(e.target.value) : null,
+                  idPlan: null,
+                  ...(e.target.value ? {} : { numeroAfiliado: null }),
                 }))
               }
             >
               <option value="">Particular (sin obra social)</option>
-              {obrasSociales.map((o) => (
-                <option key={o} value={o}>
-                  {o}
+              {opcionesObra.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nombre}
+                  {o.activa ? '' : ' (dada de baja)'}
                 </option>
               ))}
             </select>
           </Campo>
           {!particular && campo('numeroAfiliado', 'Número de afiliado', { maxLength: 50 })}
-          {!particular && campo('planCobertura', 'Plan', { maxLength: 100 })}
+          {!particular && (
+            <Campo etiqueta="Plan" error={errores.idPlan}>
+              <select
+                value={datos.idPlan ?? ''}
+                onChange={(e) => setDatos((d) => ({ ...d, idPlan: e.target.value ? Number(e.target.value) : null }))}
+              >
+                <option value="">{opcionesPlan.length ? 'Sin elegir' : 'Esta obra social no tiene planes cargados'}</option>
+                {opcionesPlan.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                    {p.activo ? '' : ' (dado de baja)'}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          )}
+          {fueraDeEdad && (
+            <p className="aviso aviso--info">
+              Ojo: el plan {plan.nombre} cubre ortodoncia {textoEdades(plan)} y el paciente tiene {edadPaciente}.
+            </p>
+          )}
         </fieldset>
 
         {mensaje && (

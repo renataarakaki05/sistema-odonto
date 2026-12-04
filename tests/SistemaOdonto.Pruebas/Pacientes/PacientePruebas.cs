@@ -11,8 +11,8 @@ public class PacientePruebas
 
     private static DatosPaciente Datos(
         string nombre = "Martina", string apellido = "López", string dni = "30.123.456",
-        DateOnly? nacimiento = null, string? email = null, string? obraSocial = "OSDE", string? afiliado = "123",
-        string? plan = "210") =>
+        DateOnly? nacimiento = null, string? email = null, int? obraSocial = 1, string? afiliado = "123",
+        int? plan = 2) =>
         new(nombre, apellido, dni, nacimiento, null, null, null, email, "11 5555-5555", null, null, obraSocial, afiliado, plan);
 
     private static ErrorDeValidacion ErrorAlCrear(DatosPaciente datos) =>
@@ -48,30 +48,25 @@ public class PacientePruebas
     }
 
     [Fact]
-    public void Solo_acepta_las_obras_sociales_del_consultorio()
+    public void Un_particular_no_puede_tener_plan_ni_numero_de_afiliado()
     {
-        Assert.Contains("obraSocial", ErrorAlCrear(Datos(obraSocial: "IOMA")).Errores.Keys);
-        Assert.Equal("Medifé", Paciente.Crear(Datos(obraSocial: "Medifé"), Hoy).ObraSocial);
-    }
+        var error = ErrorAlCrear(Datos(obraSocial: null, afiliado: "123", plan: 5));
+        Assert.Equal(["idPlan", "numeroAfiliado"], error.Errores.Keys.Order());
 
-    [Fact]
-    public void Un_particular_no_puede_tener_numero_de_afiliado()
-    {
-        Assert.Contains("numeroAfiliado", ErrorAlCrear(Datos(obraSocial: null, afiliado: "123")).Errores.Keys);
-
-        var particular = Paciente.Crear(Datos(obraSocial: null, afiliado: null, plan: "basura"), Hoy);
-        Assert.Null(particular.ObraSocial);
-        Assert.Null(particular.PlanCobertura);
+        var particular = Paciente.Crear(Datos(obraSocial: null, afiliado: null, plan: null), Hoy);
+        Assert.Null(particular.IdObraSocial);
+        Assert.Null(particular.IdPlan);
     }
 
     [Fact]
     public void Pasar_a_particular_borra_los_datos_de_cobertura()
     {
         var p = Paciente.Crear(Datos(), Hoy);
-        p.Actualizar(Datos(obraSocial: null, afiliado: null), Hoy);
+        Assert.Equal((1, 2), (p.IdObraSocial, p.IdPlan));
+        p.Actualizar(Datos(obraSocial: null, afiliado: null, plan: null), Hoy);
 
         Assert.Null(p.NumeroAfiliado);
-        Assert.Null(p.PlanCobertura);
+        Assert.Null(p.IdPlan);
     }
 
     [Fact]

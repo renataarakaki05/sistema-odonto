@@ -2,14 +2,6 @@ using System.Net.Mail;
 
 namespace SistemaOdonto.Dominio.Pacientes;
 
-/// <summary>Coberturas con las que trabaja el consultorio. Sin obra social = particular.</summary>
-public static class ObrasSociales
-{
-    public static readonly IReadOnlyList<string> Todas = ["OSDE", "Swiss Medical", "Galeno", "Medifé"];
-
-    public static bool EsValida(string obraSocial) => Todas.Contains(obraSocial);
-}
-
 /// <summary>Datos que se cargan o editan en la ficha del paciente.</summary>
 public sealed record DatosPaciente(
     string Nombre,
@@ -23,9 +15,9 @@ public sealed record DatosPaciente(
     string? Telefono,
     string? TelefonoLaboral,
     string? Empresa,
-    string? ObraSocial,
+    int? IdObraSocial,
     string? NumeroAfiliado,
-    string? PlanCobertura);
+    int? IdPlan);
 
 /// <summary>
 /// Paciente del consultorio. No se borra nunca: tiene historia clínica, turnos y cobros asociados.
@@ -44,9 +36,10 @@ public class Paciente
     public string? Telefono { get; private set; }
     public string? TelefonoLaboral { get; private set; }
     public string? Empresa { get; private set; }
-    public string? ObraSocial { get; private set; }
+    /// <summary>Sin obra social = particular. Que exista y que el plan sea suyo lo controla el servicio (y la base).</summary>
+    public int? IdObraSocial { get; private set; }
     public string? NumeroAfiliado { get; private set; }
-    public string? PlanCobertura { get; private set; }
+    public int? IdPlan { get; private set; }
 
     private readonly List<AntecedentePaciente> _antecedentes = [];
     public IReadOnlyCollection<AntecedentePaciente> Antecedentes => _antecedentes;
@@ -70,7 +63,7 @@ public class Paciente
         var apellido = Limpiar(d.Apellido) ?? "";
         var dni = NormalizarDni(d.Dni ?? "");
         var email = Limpiar(d.Email)?.ToLowerInvariant();
-        var obraSocial = Limpiar(d.ObraSocial);
+        var obraSocial = d.IdObraSocial;
 
         new Validador()
             .Si(nombre.Length == 0, "nombre", "Falta el nombre.")
@@ -82,7 +75,7 @@ public class Paciente
             .Si(d.FechaNacimiento > hoy, "fechaNacimiento", "La fecha de nacimiento no puede ser futura.")
             .Si(d.FechaNacimiento < hoy.AddYears(-120), "fechaNacimiento", "Revisá la fecha de nacimiento.")
             .Si(email is not null && (email.Length > 150 || !EsEmail(email)), "email", "El email no es válido.")
-            .Si(obraSocial is not null && !ObrasSociales.EsValida(obraSocial), "obraSocial", "Obra social desconocida.")
+            .Si(obraSocial is null && d.IdPlan is not null, "idPlan", "Un paciente particular no tiene plan.")
             .Si(obraSocial is null && Limpiar(d.NumeroAfiliado) is not null, "numeroAfiliado", "Un paciente particular no tiene número de afiliado.")
             .Si(Largo(d.Direccion) > 200, "direccion", "La dirección es demasiado larga.")
             .Si(Largo(d.Localidad) > 100, "localidad", "La localidad es demasiado larga.")
@@ -91,7 +84,6 @@ public class Paciente
             .Si(Largo(d.TelefonoLaboral) > 30, "telefonoLaboral", "El teléfono laboral es demasiado largo.")
             .Si(Largo(d.Empresa) > 100, "empresa", "El nombre de la empresa es demasiado largo.")
             .Si(Largo(d.NumeroAfiliado) > 50, "numeroAfiliado", "El número de afiliado es demasiado largo.")
-            .Si(Largo(d.PlanCobertura) > 100, "planCobertura", "El plan es demasiado largo.")
             .Lanzar();
 
         Nombre = nombre;
@@ -105,9 +97,9 @@ public class Paciente
         Telefono = Limpiar(d.Telefono);
         TelefonoLaboral = Limpiar(d.TelefonoLaboral);
         Empresa = Limpiar(d.Empresa);
-        ObraSocial = obraSocial;
+        IdObraSocial = obraSocial;
         NumeroAfiliado = obraSocial is null ? null : Limpiar(d.NumeroAfiliado);
-        PlanCobertura = obraSocial is null ? null : Limpiar(d.PlanCobertura);
+        IdPlan = obraSocial is null ? null : d.IdPlan;
     }
 
     public AntecedentePaciente AgregarAntecedente(string tipo, string descripcion, bool esAlerta, int idUsuario, DateTime ahora)

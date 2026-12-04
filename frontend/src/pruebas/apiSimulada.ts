@@ -13,7 +13,9 @@ export function simularApi(rutas: Record<string, Ruta>) {
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const clave = `${init?.method ?? 'GET'} ${url}`
-      const cuerpo = init?.body ? JSON.parse(init.body as string) : undefined
+      // Un formulario con archivo se ve como objeto { campo: valor }.
+      const cuerpo =
+        init?.body instanceof FormData ? Object.fromEntries(init.body) : init?.body ? JSON.parse(init.body as string) : undefined
       llamadas.push({ clave, cuerpo })
       const ruta = rutas[clave]
       return ruta ? ruta(cuerpo) : new Response('', { status: 404 })

@@ -7,6 +7,7 @@ import { Horarios } from './agenda/Horarios'
 import { VistaAgenda } from './agenda/VistaAgenda'
 import { PantallaIngreso } from './autenticacion/PantallaIngreso'
 import { PantallaCobros } from './cobros/PantallaCobros'
+import { PantallaObrasSociales } from './obrasSociales/PantallaObrasSociales'
 import { FichaPaciente } from './pacientes/FichaPaciente'
 import { FormularioPaciente } from './pacientes/FormularioPaciente'
 import { ListaPacientes } from './pacientes/ListaPacientes'
@@ -89,6 +90,7 @@ export function AplicacionConSesion({ usuario, alSalir }: { usuario: Usuario; al
         <NavLink to="/agenda">Agenda</NavLink>
         <NavLink to="/pacientes">Pacientes</NavLink>
         <NavLink to="/cobros">Cobros y deudas</NavLink>
+        <NavLink to="/obras-sociales">Obras sociales</NavLink>
       </nav>
       <main className="contenido">
         <Routes>
@@ -101,6 +103,7 @@ export function AplicacionConSesion({ usuario, alSalir }: { usuario: Usuario; al
           <Route path="/pacientes/:id" element={<FichaPaciente />} />
           <Route path="/pacientes/:id/editar" element={<FormularioPaciente />} />
           <Route path="/cobros" element={<PantallaCobros />} />
+          <Route path="/obras-sociales" element={<PantallaObrasSociales />} />
           <Route path="*" element={<p className="seccion">Esta página no existe.</p>} />
         </Routes>
       </main>

@@ -1,11 +1,11 @@
 # Resultados de las pruebas de la base
 
-Fecha: 2 de diciembre de 2026
+Fecha: 3 de diciembre de 2026
 Scripts: [`base-de-datos/pruebas/`](../base-de-datos/pruebas/)
 
 Cada prueba corre dentro de una transacción que se deshace al final, así que la base queda igual. Se verificó comparando la cantidad de filas de las tablas antes y después de correr las pruebas.
 
-**Resumen:** las 139 pruebas dan **OK**.
+**Resumen:** las 178 pruebas dan **OK**.
 
 Desde la migración 08, las pruebas no usan ningún paciente real: cada script crea su propio paciente de prueba (`PRUEBA-SUITE`) al empezar y lo borra al terminar. Antes usaban el paciente 1, que en una base con datos reales es una persona de verdad (y con deuda vencida ya no podría recibir turnos). Ya no quedan huecos abiertos de los que se detectaron en la auditoría inicial.
 
@@ -21,6 +21,8 @@ Desde la migración 08, las pruebas no usan ningún paciente real: cada script c
 | 2/12/2026 | Migración 08 (respuestas del consultorio: sobreturnos, deuda vencida, confirmación): 8 pruebas nuevas y la 16 de turnos pasa a "Permitido". 107 OK |
 | 2/12/2026 | Migración 09 (auditoría de cobros, antecedentes, estudios, facturas, cuestionario v1): 16 pruebas nuevas. 123 OK |
 | 2/12/2026 | Migración 10 (odontograma y estudios recibidos por mail): 16 pruebas nuevas. 139 OK |
+| 3/12/2026 | Migraciones 11 a 14 (anulación de pagos, historia clínica, ingreso sin código): suites 09 y 10. 160 OK |
+| 3/12/2026 | Migración 15 (obras sociales, planes y listas de valores): 18 pruebas nuevas. 178 OK |
 
 ## Cómo correrlas
 
@@ -227,6 +229,31 @@ Migración 10. Numeración internacional (FDI), 5 caras por pieza, rojo = a real
 | 15 | La odontóloga carga una telerradiografía que le mandaron por mail | Permitido | ✅ OK |
 | 16 | Estudio con un origen que no existe | Error 547 (CHECK) | ✅ OK |
 
+## Obras sociales, planes y aranceles ([11_prueba_obras_sociales.sql](../base-de-datos/pruebas/11_prueba_obras_sociales.sql))
+
+Migración 15. La base garantiza que el plan del paciente y cada valor de una lista sean de la misma obra social (claves foráneas compuestas, como en la migración 06).
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Paciente con obra social y un plan de ella | Permitido | ✅ OK |
+| 2 | Paciente con obra social y sin plan | Permitido | ✅ OK |
+| 3 | Paciente con un plan de otra obra social | Error 547 (FK) | ✅ OK |
+| 4 | Paciente con plan y sin obra social | Error 547 (CHECK) | ✅ OK |
+| 5 | Obra social con nombre repetido | Error 2627 (UNIQUE) | ✅ OK |
+| 6 | Plan con edad mínima mayor que la máxima | Error 547 (CHECK) | ✅ OK |
+| 7 | Mismo código de práctica dos veces en una obra social | Error 2627 (UNIQUE) | ✅ OK |
+| 8 | Lista sin indicar quién la carga: queda la usuaria de la sesión | Permitido | ✅ OK |
+| 9 | Dos listas de una obra social con la misma vigencia | Error 2627 (UNIQUE) | ✅ OK |
+| 10 | Arancel de una práctica y un plan de la obra social de la lista | Permitido | ✅ OK |
+| 11 | Arancel con una práctica de otra obra social | Error 547 (FK) | ✅ OK |
+| 12 | Arancel con un plan de otra obra social | Error 547 (FK) | ✅ OK |
+| 13 | Arancel declarado de otra obra social que su lista | Error 547 (FK) | ✅ OK |
+| 14 | Arancel con importe negativo | Error 547 (CHECK) | ✅ OK |
+| 15 | La aplicación borra una lista cargada por error y se van sus valores | Permitido | ✅ OK |
+| 16 | La aplicación borra una obra social | Error 229 (permiso) | ✅ OK |
+| 17 | La aplicación borra una práctica | Error 229 (permiso) | ✅ OK |
+| 18 | La aplicación desactiva un plan | Permitido | ✅ OK |
+
 ## Conclusión
 
 - Los 13 triggers y el procedimiento `usp_CrearTurno` **funcionan** tal como están escritos.
@@ -235,4 +262,4 @@ Migración 10. Numeración internacional (FDI), 5 caras por pieza, rojo = a real
 - ~~Roles y coherencia del turno~~ → resuelto en la migración 04.
 - ~~Saldos y alertas de deuda~~ → construido en la migración 05 (vistas).
 - ~~Odontóloga y turno en `Consulta`, registros cruzados entre pacientes, versiones de cuestionarios~~ → resuelto en la migración 06.
-- Lo que falta son funcionalidades que dependen de las respuestas del consultorio (ver el diagnóstico): obras sociales, medios de pago y auditoría.
+- ~~Obras sociales~~ → planes y listas de valores en la migración 15. Falta el tratamiento de cada paciente con sus cuotas y la liquidación mensual a cada obra social.

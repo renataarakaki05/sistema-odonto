@@ -13,7 +13,6 @@ public static class EndpointsPacientes
     {
         app.MapGet("/api/catalogos", () => Results.Ok(new
         {
-            obrasSociales = ObrasSociales.Todas,
             tiposAntecedente = TiposAntecedente.Todos,
             metodosPago = Dominio.Cobros.MetodosPago.Todos,
             mediosContacto = Dominio.Cobros.MediosContacto.Todos,

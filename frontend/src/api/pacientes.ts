@@ -12,9 +12,9 @@ export type DatosPaciente = {
   telefono: string | null
   telefonoLaboral: string | null
   empresa: string | null
-  obraSocial: string | null
+  idObraSocial: number | null
   numeroAfiliado: string | null
-  planCobertura: string | null
+  idPlan: number | null
 }
 
 export type PacienteResumen = {
@@ -41,12 +41,15 @@ export type Antecedente = {
 export type PacienteDetalle = {
   id: number
   datos: DatosPaciente
+  /** Nombres de la obra social y el plan, para mostrar. */
+  obraSocial: string | null
+  plan: string | null
   antecedentes: Antecedente[]
   deuda: number
   deudaVencida: boolean
 }
 
-export type Catalogos = { obrasSociales: string[]; tiposAntecedente: string[] }
+export type Catalogos = { tiposAntecedente: string[] }
 
 export const buscarPacientes = (texto: string) =>
   pedir<PacienteResumen[]>(`/api/pacientes?buscar=${encodeURIComponent(texto)}`)

@@ -10,21 +10,25 @@ public class PacientesPruebas(ApiConBase api)
     private record Creado(int Id);
     private record Resumen(int Id, string Apellido, string Nombre, string Dni, string? ObraSocial, int CantidadAlertas, decimal Deuda, bool DeudaVencida);
     private record Antecedente(int Id, string Tipo, string Descripcion, bool EsAlerta, string RegistradoPor);
-    private record Datos(string Nombre, string Apellido, string Dni, string? ObraSocial, string? NumeroAfiliado, DateOnly? FechaNacimiento);
-    private record Detalle(int Id, Datos Datos, List<Antecedente> Antecedentes, decimal Deuda, bool DeudaVencida);
+    private record Datos(string Nombre, string Apellido, string Dni, int? IdObraSocial, string? NumeroAfiliado, int? IdPlan, DateOnly? FechaNacimiento);
+    private record Detalle(int Id, Datos Datos, string? ObraSocial, string? Plan, List<Antecedente> Antecedentes, decimal Deuda, bool DeudaVencida);
 
     // DNI único por prueba: todas comparten la misma base.
     private static string DniNuevo() => Random.Shared.NextInt64(10_000_000, 99_999_999).ToString();
 
-    private static object Paciente(string dni, string apellido = "Gómez", string? obraSocial = "OSDE", string? afiliado = "123") => new
+    /// <summary>OSDE la carga la migración 15; sus planes no, así que el paciente de prueba va sin plan.</summary>
+    private Task<int> OsdeAsync() => api.EscalarSqlAsync<int>("SELECT IdObraSocial FROM ObraSocial WHERE Nombre = 'OSDE'");
+
+    private static object Paciente(string dni, string apellido = "Gómez", int? idObraSocial = null, string? afiliado = null, int? idPlan = null) => new
     {
         nombre = "Lucía",
         apellido,
         dni,
         fechaNacimiento = "1990-05-20",
         telefono = "11 5555-5555",
-        obraSocial,
+        idObraSocial,
         numeroAfiliado = afiliado,
+        idPlan,
     };
 
     private static async Task<int> CrearAsync(HttpClient cliente, object paciente)
@@ -53,18 +57,41 @@ public class PacientesPruebas(ApiConBase api)
     {
         var (cliente, _) = await api.ClienteConSesionAsync();
         var dni = DniNuevo();
-        var id = await CrearAsync(cliente, Paciente($"{dni[..2]}.{dni[2..5]}.{dni[5..]}"));
+        var osde = await OsdeAsync();
+        var id = await CrearAsync(cliente, Paciente($"{dni[..2]}.{dni[2..5]}.{dni[5..]}", idObraSocial: osde, afiliado: "123"));
 
         var detalle = await cliente.GetFromJsonAsync<Detalle>($"/api/pacientes/{id}");
         Assert.Equal(dni, detalle!.Datos.Dni);
         Assert.Equal(new DateOnly(1990, 5, 20), detalle.Datos.FechaNacimiento);
+        Assert.Equal((osde, "OSDE", "123"), (detalle.Datos.IdObraSocial!.Value, detalle.ObraSocial!, detalle.Datos.NumeroAfiliado!));
         Assert.Equal(0m, detalle.Deuda);
+        var resumen = (await cliente.GetFromJsonAsync<List<Resumen>>($"/api/pacientes?buscar={dni}"))!.Single();
+        Assert.Equal("OSDE", resumen.ObraSocial);
 
-        var r = await cliente.PutAsJsonAsync($"/api/pacientes/{id}", Paciente(dni, apellido: "Gómez Paz", obraSocial: null, afiliado: null));
+        var r = await cliente.PutAsJsonAsync($"/api/pacientes/{id}", Paciente(dni, apellido: "Gómez Paz"));
         Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
         detalle = await cliente.GetFromJsonAsync<Detalle>($"/api/pacientes/{id}");
         Assert.Equal("Gómez Paz", detalle!.Datos.Apellido);
-        Assert.Null(detalle.Datos.ObraSocial);
+        Assert.Null(detalle.Datos.IdObraSocial);
+        Assert.Null(detalle.ObraSocial);
+    }
+
+    [FactConBase]
+    public async Task El_plan_tiene_que_ser_de_la_obra_social_elegida()
+    {
+        var (cliente, _) = await api.ClienteConSesionAsync();
+        var osde = await OsdeAsync();
+        var planGaleno = await api.EscalarSqlAsync<int>(
+            "SELECT p.IdPlan FROM PlanObraSocial p JOIN ObraSocial o ON o.IdObraSocial = p.IdObraSocial WHERE o.Nombre = 'Galeno' AND p.Nombre = 'Azul'");
+
+        var r = await cliente.PostAsJsonAsync("/api/pacientes", Paciente(DniNuevo(), idObraSocial: osde, idPlan: planGaleno));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(["idPlan"], (await ErroresAsync(r)).Keys);
+
+        var galeno = await api.EscalarSqlAsync<int>("SELECT IdObraSocial FROM ObraSocial WHERE Nombre = 'Galeno'");
+        var id = await CrearAsync(cliente, Paciente(DniNuevo(), idObraSocial: galeno, afiliado: "9", idPlan: planGaleno));
+        var detalle = await cliente.GetFromJsonAsync<Detalle>($"/api/pacientes/{id}");
+        Assert.Equal(("Galeno", "Azul"), (detalle!.ObraSocial, detalle.Plan));
     }
 
     [FactConBase]
@@ -104,10 +131,10 @@ public class PacientesPruebas(ApiConBase api)
     public async Task Datos_invalidos_devuelven_los_errores_por_campo()
     {
         var (cliente, _) = await api.ClienteConSesionAsync();
-        var r = await cliente.PostAsJsonAsync("/api/pacientes", new { nombre = "", apellido = "X", dni = DniNuevo(), email = "mal", obraSocial = "IOMA" });
+        var r = await cliente.PostAsJsonAsync("/api/pacientes", new { nombre = "", apellido = "X", dni = DniNuevo(), email = "mal", idObraSocial = 999999 });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Equal(["email", "nombre", "obraSocial"], (await ErroresAsync(r)).Keys.Order());
+        Assert.Equal(["email", "nombre"], (await ErroresAsync(r)).Keys.Order());
     }
 
     [FactConBase]

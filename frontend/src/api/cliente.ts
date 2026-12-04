@@ -49,10 +49,12 @@ export function escucharSesionVencida(accion: () => void): () => void {
 export async function pedir<T>(url: string, opciones: { metodo?: string; cuerpo?: unknown } = {}): Promise<T> {
   let respuesta: Response
   try {
+    // Un archivo va como formulario (el navegador pone el Content-Type); el resto, como JSON.
+    const formulario = opciones.cuerpo instanceof FormData
     respuesta = await fetch(url, {
       method: opciones.metodo ?? 'GET',
-      headers: opciones.cuerpo === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+      headers: opciones.cuerpo === undefined || formulario ? undefined : { 'Content-Type': 'application/json' },
+      body: opciones.cuerpo === undefined ? undefined : formulario ? (opciones.cuerpo as FormData) : JSON.stringify(opciones.cuerpo),
     })
   } catch {
     throw new ErrorApi(0, 'No se pudo conectar con el servidor.')

@@ -12,14 +12,8 @@ import {
 } from '../api/pacientes'
 import { CuentaPaciente } from '../cobros/CuentaPaciente'
 import { HistoriaClinica } from '../consultas/HistoriaClinica'
+import { edad } from '../comun/fechas'
 import { useDatos } from '../comun/useDatos'
-
-function edad(fechaNacimiento: string, hoy = new Date()) {
-  const [a, m, d] = fechaNacimiento.split('-').map(Number)
-  let anios = hoy.getFullYear() - a
-  if (hoy.getMonth() + 1 < m || (hoy.getMonth() + 1 === m && hoy.getDate() < d)) anios--
-  return anios
-}
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR')
 
@@ -96,7 +90,7 @@ export function FichaPaciente() {
         <Dato titulo="Trabajo" valor={[d.empresa, d.telefonoLaboral].filter(Boolean).join(' · ')} />
         <Dato
           titulo="Cobertura"
-          valor={d.obraSocial ? [d.obraSocial, d.planCobertura && `plan ${d.planCobertura}`, d.numeroAfiliado && `afiliado ${d.numeroAfiliado}`].filter(Boolean).join(' · ') : 'Particular'}
+          valor={p.obraSocial ? [p.obraSocial, p.plan && `plan ${p.plan}`, d.numeroAfiliado && `afiliado ${d.numeroAfiliado}`].filter(Boolean).join(' · ') : 'Particular'}
         />
       </dl>
 

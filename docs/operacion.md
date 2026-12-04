@@ -89,10 +89,22 @@ Ambas usuarias pueden ver, cargar y editar pacientes.
 
 - **Búsqueda:** por apellido, nombre o DNI, sin importar mayúsculas ni acentos ("lopez" encuentra a "López"). Si se escriben varias palabras, tienen que aparecer todas.
 - **DNI:** se guarda sin puntos ni espacios ("30.123.456" queda como "30123456"), así que no se puede cargar dos veces el mismo paciente escribiéndolo distinto.
-- **Obra social:** por ahora es una lista fija (OSDE, Swiss Medical, Galeno, Medifé o particular). Cuando llegue la lista de precios pasa a una tabla con sus planes y tarifas.
+- **Obra social y plan:** se eligen de las listas de la sección "Obras sociales" (o particular). Una obra social o un plan dados de baja no se ofrecen para pacientes nuevos, pero quien ya los tenía los conserva. Si el plan tiene límite de edad (Medifé: ortodoncia de 8 a 18 años) y el paciente no entra, el formulario avisa pero deja guardar: la decisión es del consultorio.
 - **Antecedentes:** alergias, enfermedades, medicación y observaciones. Los marcados como alerta se muestran destacados en rojo al abrir la ficha. No se editan ni se borran: se dan de baja, y queda registrado quién y cuándo.
 - **Deuda:** la ficha y la lista muestran lo que debe el paciente; si está vencida (más de 3 días), avisa que no se le pueden dar turnos nuevos.
 - Los pacientes no se borran (tienen historia clínica, turnos y cobros).
+
+## Obras sociales y aranceles
+
+Ambas usuarias pueden cargarlas (migración [15](../base-de-datos/15_migracion_obras_sociales.sql)).
+
+- **Planes:** cada obra social tiene sus planes, con la edad que cubre la ortodoncia si tiene límite. No se borran: se dan de baja.
+- **Prácticas:** el catálogo de cada obra social, con su código ("06.03.01"). Se crean solas al importar una planilla.
+- **Listas de valores:** cada lista rige desde una fecha hasta que empieza la siguiente; la vigente se marca en verde. Las viejas se guardan, porque cada mes se liquida con los valores de ese mes. Una lista cargada por error se puede borrar (con sus valores).
+- **Importar planilla:** sirve para la de Galeno o cualquier .xlsx con una fila de títulos "Cod. | Detalle | planes…". Un título con "/" vale para varios planes ("AZUL / BLANCO"). Los planes tienen que estar cargados con el mismo nombre (sin importar mayúsculas ni tildes); si falta alguno, avisa cuál y no carga nada. Lo que está a la derecha de la tabla (las cuentas de copago) y las filas de normas se ignoran.
+- **Lista a mano:** para Medifé y las que mandan foto o PDF. Conviene crearla copiando la anterior y corregir solo lo que cambió: cada casilla se guarda al pasar a la siguiente, y vaciarla significa que ese plan no cubre la práctica.
+- Los importes se escriben como en el consultorio: `12.345,67`.
+- Los valores reales no se guardan en el repositorio (es público): las planillas están excluidas en `.gitignore` y la base de demo arranca sin listas.
 
 ## Agenda
 
@@ -155,7 +167,7 @@ Sin la variable, esas pruebas se omiten. En CI usan el contenedor de SQL Server.
 
 Reemplaza el `USE` de cada suite por la base indicada y sale con error si alguna prueba falla. `-DatosMinimos` carga `datos_minimos.sql` (usuaria y consulta ficticias) en una base vacía.
 
-GitHub Actions (`.github/workflows/ci.yml`) compila y corre las pruebas .NET, y en un contenedor de SQL Server crea la base con el migrador y corre las 139 pruebas SQL en cada push.
+GitHub Actions (`.github/workflows/ci.yml`) compila y corre las pruebas .NET, y en un contenedor de SQL Server crea la base con el migrador y corre las 178 pruebas SQL en cada push.
 
 ## Cambios en el esquema
 

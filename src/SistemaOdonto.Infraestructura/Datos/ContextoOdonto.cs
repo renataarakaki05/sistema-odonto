@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SistemaOdonto.Dominio.Agenda;
 using SistemaOdonto.Dominio.Cobros;
 using SistemaOdonto.Dominio.Consultas;
+using SistemaOdonto.Dominio.ObrasSociales;
 using SistemaOdonto.Dominio.Pacientes;
 using SistemaOdonto.Dominio.Usuarios;
 
@@ -67,6 +68,9 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
     public DbSet<Pago> Pagos => Set<Pago>();
     public DbSet<ContactoDeuda> ContactosDeuda => Set<ContactoDeuda>();
     public DbSet<Consulta> Consultas => Set<Consulta>();
+    public DbSet<ObraSocial> ObrasSociales => Set<ObraSocial>();
+    public DbSet<Prestacion> Prestaciones => Set<Prestacion>();
+    public DbSet<ListaArancel> ListasArancel => Set<ListaArancel>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -92,7 +96,7 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
                 (nameof(Paciente.Nombre), 100), (nameof(Paciente.Apellido), 100), (nameof(Paciente.Direccion), 200),
                 (nameof(Paciente.Localidad), 100), (nameof(Paciente.CodigoPostal), 15), (nameof(Paciente.Email), 150),
                 (nameof(Paciente.Telefono), 30), (nameof(Paciente.TelefonoLaboral), 30), (nameof(Paciente.Empresa), 100),
-                (nameof(Paciente.ObraSocial), 100), (nameof(Paciente.NumeroAfiliado), 50), (nameof(Paciente.PlanCobertura), 100),
+                (nameof(Paciente.NumeroAfiliado), 50),
             })
             {
                 e.Property(propiedad).HasMaxLength(largo).IsUnicode(false);
@@ -252,6 +256,47 @@ public sealed class ContextoOdonto(DbContextOptions<ContextoOdonto> opciones) : 
             e.ToTable("ConsultaAclaracion");
             e.HasKey(a => a.IdAclaracion);
             e.Property(a => a.Texto).HasMaxLength(1000);
+        });
+
+        modelo.Entity<ObraSocial>(e =>
+        {
+            e.ToTable("ObraSocial");
+            e.HasKey(o => o.IdObraSocial);
+            e.Property(o => o.Nombre).HasMaxLength(100);
+            e.HasMany(o => o.Planes).WithOne().HasForeignKey(p => p.IdObraSocial);
+            e.Navigation(o => o.Planes).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelo.Entity<PlanObraSocial>(e =>
+        {
+            e.ToTable("PlanObraSocial");
+            e.HasKey(p => p.IdPlan);
+            e.Property(p => p.Nombre).HasMaxLength(100);
+        });
+
+        modelo.Entity<Prestacion>(e =>
+        {
+            e.ToTable("Prestacion");
+            e.HasKey(p => p.IdPrestacion);
+            e.Property(p => p.Codigo).HasMaxLength(20).IsUnicode(false);
+            e.Property(p => p.Descripcion).HasMaxLength(200);
+        });
+
+        modelo.Entity<ListaArancel>(e =>
+        {
+            e.ToTable("ListaArancel");
+            e.HasKey(l => l.IdLista);
+            e.Property(l => l.Nombre).HasMaxLength(100);
+            // La base además exige que cada arancel sea de la misma obra social que su lista (FK compuesta).
+            e.HasMany(l => l.Aranceles).WithOne().HasForeignKey(a => a.IdLista);
+            e.Navigation(l => l.Aranceles).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelo.Entity<Arancel>(e =>
+        {
+            e.ToTable("Arancel");
+            e.HasKey(a => new { a.IdLista, a.IdPrestacion, a.IdPlan });
+            e.Property(a => a.Importe).HasPrecision(12, 2);
         });
     }
 }

@@ -14,7 +14,17 @@ const simularApi = (rutas: Record<string, Ruta>) =>
   })
 
 const ana = { id: 1, nombre: 'Ana', rol: 'Recepcionista' as const }
-const catalogos = { obrasSociales: ['OSDE', 'Swiss Medical', 'Galeno', 'Medifé'], tiposAntecedente: [] }
+const obrasSociales = [
+  { id: 1, nombre: 'OSDE', activa: true, planes: [{ id: 10, nombre: '210', edadMinima: null, edadMaxima: null, activo: true }] },
+  {
+    id: 4, nombre: 'Medifé', activa: true,
+    planes: [
+      { id: 40, nombre: 'Plata 460', edadMinima: 8, edadMaxima: 18, activo: true },
+      { id: 41, nombre: 'Oro', edadMinima: 8, edadMaxima: 18, activo: false },
+    ],
+  },
+  { id: 5, nombre: 'IOMA', activa: false, planes: [] },
+]
 
 const lucia = {
   id: 7,
@@ -32,9 +42,11 @@ const detalleLucia = {
   id: 7,
   datos: {
     nombre: 'Lucía', apellido: 'Gómez', dni: '30123456', fechaNacimiento: '1990-05-20', direccion: null, localidad: null,
-    codigoPostal: null, email: null, telefono: '11 5555-5555', telefonoLaboral: null, empresa: null, obraSocial: 'OSDE',
-    numeroAfiliado: '123', planCobertura: '210',
+    codigoPostal: null, email: null, telefono: '11 5555-5555', telefonoLaboral: null, empresa: null, idObraSocial: 1,
+    numeroAfiliado: '123', idPlan: 10,
   },
+  obraSocial: 'OSDE',
+  plan: '210',
   antecedentes: [
     { id: 3, tipo: 'Alergia', descripcion: 'Penicilina', esAlerta: true, fechaRegistro: '2030-01-07T10:00:00', registradoPor: 'Ana' },
     { id: 4, tipo: 'Medicacion', descripcion: 'Enalapril', esAlerta: false, fechaRegistro: '2030-01-07T10:05:00', registradoPor: 'Ana' },
@@ -116,7 +128,7 @@ describe('Pacientes', () => {
     const usuario = userEvent.setup()
     let intento = 0
     const llamadas = simularApi({
-      'GET /api/catalogos': () => json(catalogos),
+      'GET /api/obras-sociales': () => json(obrasSociales),
       'POST /api/pacientes': () =>
         ++intento === 1
           ? problema('Ya hay un paciente con ese DNI.', 409, { dni: ['Ya hay un paciente con ese DNI.'] })
@@ -128,8 +140,11 @@ describe('Pacientes', () => {
     await usuario.type(await screen.findByLabelText('Apellido'), 'Gómez')
     await usuario.type(screen.getByLabelText('Nombre'), 'Lucía')
     await usuario.type(screen.getByLabelText('DNI'), '30123456')
+    // Las obras sociales dadas de baja no se ofrecen.
+    expect(screen.queryByRole('option', { name: /IOMA/ })).not.toBeInTheDocument()
     await usuario.selectOptions(screen.getByLabelText('Obra social'), 'OSDE')
     await usuario.type(screen.getByLabelText('Número de afiliado'), '123')
+    await usuario.selectOptions(screen.getByLabelText('Plan'), '210')
     await usuario.click(screen.getByRole('button', { name: 'Crear paciente' }))
 
     expect(await screen.findByText('Ya hay un paciente con ese DNI.', { selector: '.campo-error' })).toBeInTheDocument()
@@ -138,17 +153,32 @@ describe('Pacientes', () => {
     await usuario.click(screen.getByRole('button', { name: 'Crear paciente' }))
     expect(await screen.findByRole('heading', { name: 'Gómez, Lucía' })).toBeInTheDocument()
     expect(llamadas.find((l) => l.clave === 'POST /api/pacientes')?.cuerpo).toMatchObject({
-      apellido: 'Gómez', dni: '30123456', obraSocial: 'OSDE', numeroAfiliado: '123', email: null,
+      apellido: 'Gómez', dni: '30123456', idObraSocial: 1, numeroAfiliado: '123', idPlan: 10, email: null,
     })
   })
 
   it('pasar a particular oculta y vacía los datos de afiliado', async () => {
     const usuario = userEvent.setup()
-    simularApi({ 'GET /api/catalogos': () => json(catalogos), 'GET /api/pacientes/7': () => json(detalleLucia) })
+    simularApi({ 'GET /api/obras-sociales': () => json(obrasSociales), 'GET /api/pacientes/7': () => json(detalleLucia) })
     renderizarEn('/pacientes/7/editar')
 
     expect(await screen.findByLabelText('Número de afiliado')).toHaveValue('123')
     await usuario.selectOptions(screen.getByLabelText('Obra social'), '')
     expect(screen.queryByLabelText('Número de afiliado')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Plan')).not.toBeInTheDocument()
+  })
+
+  it('el plan se elige de los de la obra social y avisa si no cubre la edad', async () => {
+    const usuario = userEvent.setup()
+    simularApi({ 'GET /api/obras-sociales': () => json(obrasSociales), 'GET /api/pacientes/7': () => json(detalleLucia) })
+    renderizarEn('/pacientes/7/editar')
+
+    await usuario.selectOptions(await screen.findByLabelText('Obra social'), 'Medifé')
+    const plan = screen.getByLabelText('Plan')
+    expect(within(plan).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin elegir', 'Plata 460'])
+
+    // Lucía nació en 1990: el plan cubre ortodoncia de 8 a 18 años.
+    await usuario.selectOptions(plan, 'Plata 460')
+    expect(screen.getByText(/cubre ortodoncia de 8 a 18 años/)).toBeInTheDocument()
   })
 })

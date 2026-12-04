@@ -24,7 +24,9 @@ public sealed class RepositorioPacientes(ContextoOdonto contexto) : IRepositorio
             .OrderBy(p => p.Apellido).ThenBy(p => p.Nombre)
             .Take(maximo)
             .Select(p => new PacienteResumen(
-                p.IdPaciente, p.Apellido, p.Nombre, p.Dni, p.ObraSocial, p.Telefono,
+                p.IdPaciente, p.Apellido, p.Nombre, p.Dni,
+                contexto.ObrasSociales.Where(o => o.IdObraSocial == p.IdObraSocial).Select(o => o.Nombre).FirstOrDefault(),
+                p.Telefono,
                 p.Antecedentes.Count(a => a.FechaBaja == null && a.EsAlerta),
                 contexto.Deudas.Where(d => d.IdPaciente == p.IdPaciente).Select(d => d.DeudaTotal).FirstOrDefault(),
                 contexto.AlertasDeuda.Any(a => a.IdPaciente == p.IdPaciente)))

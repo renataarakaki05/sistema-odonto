@@ -1,3 +1,5 @@
+using SistemaOdonto.Dominio;
+using SistemaOdonto.Aplicacion.ObrasSociales;
 using SistemaOdonto.Dominio.Pacientes;
 
 namespace SistemaOdonto.Aplicacion.Pacientes;
@@ -10,7 +12,8 @@ public sealed record AntecedenteDto(
     int Id, string Tipo, string Descripcion, bool EsAlerta, DateTime FechaRegistro, string RegistradoPor);
 
 public sealed record PacienteDetalle(
-    int Id, DatosPaciente Datos, IReadOnlyList<AntecedenteDto> Antecedentes, decimal Deuda, bool DeudaVencida);
+    int Id, DatosPaciente Datos, string? ObraSocial, string? Plan, IReadOnlyList<AntecedenteDto> Antecedentes,
+    decimal Deuda, bool DeudaVencida);
 
 public sealed record SituacionDeuda(decimal Deuda, bool Vencida);
 
@@ -27,7 +30,8 @@ public interface IRepositorioPacientes
     Task GuardarAsync(CancellationToken ct);
 }
 
-public sealed class ServicioPacientes(IRepositorioPacientes pacientes, IUsuarioActual usuaria, TimeProvider reloj)
+public sealed class ServicioPacientes(
+    IRepositorioPacientes pacientes, IRepositorioObrasSociales obras, IUsuarioActual usuaria, TimeProvider reloj)
 {
     public const int MaximoResultados = 50;
 
@@ -49,10 +53,13 @@ public sealed class ServicioPacientes(IRepositorioPacientes pacientes, IUsuarioA
             .OrderByDescending(a => a.EsAlerta).ThenByDescending(a => a.FechaRegistro).ToList();
         var nombres = await pacientes.NombresDeUsuariasAsync(vigentes.Select(a => a.IdUsuario).Distinct(), ct);
         var deuda = await pacientes.DeudaAsync(idPaciente, ct);
+        var obra = paciente.IdObraSocial is int idObra ? await obras.ObtenerAsync(idObra, ct) : null;
 
         return new PacienteDetalle(
             paciente.IdPaciente,
             Datos(paciente),
+            obra?.Nombre,
+            obra?.Planes.FirstOrDefault(p => p.IdPlan == paciente.IdPlan)?.Nombre,
             vigentes.Select(a => new AntecedenteDto(a.IdAntecedente, a.Tipo, a.Descripcion, a.EsAlerta, a.FechaRegistro,
                 nombres.GetValueOrDefault(a.IdUsuario, "?"))).ToList(),
             deuda.Deuda,
@@ -62,6 +69,7 @@ public sealed class ServicioPacientes(IRepositorioPacientes pacientes, IUsuarioA
     public async Task<int> CrearAsync(DatosPaciente datos, CancellationToken ct)
     {
         var paciente = Paciente.Crear(datos, HoraArgentina.Hoy(reloj));
+        await VerificarCobertura(paciente, null, ct);
         await VerificarDniLibre(paciente.Dni, null, ct);
         pacientes.Agregar(paciente);
         await pacientes.GuardarAsync(ct);
@@ -71,7 +79,9 @@ public sealed class ServicioPacientes(IRepositorioPacientes pacientes, IUsuarioA
     public async Task ActualizarAsync(int idPaciente, DatosPaciente datos, CancellationToken ct)
     {
         var paciente = await Buscar(idPaciente, ct);
+        var anterior = (paciente.IdObraSocial, paciente.IdPlan);
         paciente.Actualizar(datos, HoraArgentina.Hoy(reloj));
+        await VerificarCobertura(paciente, anterior, ct);
         await VerificarDniLibre(paciente.Dni, idPaciente, ct);
         await pacientes.GuardarAsync(ct);
     }
@@ -96,6 +106,23 @@ public sealed class ServicioPacientes(IRepositorioPacientes pacientes, IUsuarioA
     private async Task<Paciente> Buscar(int idPaciente, CancellationToken ct) =>
         await pacientes.ObtenerAsync(idPaciente, ct) ?? throw new NoEncontrado("No existe ese paciente.");
 
+    /// <summary>
+    /// La obra social tiene que existir y el plan ser suyo. Una obra social o un plan dados de baja no se
+    /// pueden elegir, salvo que el paciente ya los tuviera (para poder editar sus otros datos).
+    /// </summary>
+    private async Task VerificarCobertura(Paciente paciente, (int? Obra, int? Plan)? anterior, CancellationToken ct)
+    {
+        if (paciente.IdObraSocial is not int idObra) return;
+        var obra = await obras.ObtenerAsync(idObra, ct);
+        var plan = obra?.Planes.FirstOrDefault(p => p.IdPlan == paciente.IdPlan);
+        new Validador()
+            .Si(obra is null, "idObraSocial", "Esa obra social no existe.")
+            .Si(obra is { Activa: false } && anterior?.Obra != idObra, "idObraSocial", "Esa obra social está dada de baja.")
+            .Si(obra is not null && paciente.IdPlan is not null && plan is null, "idPlan", "Ese plan no es de la obra social elegida.")
+            .Si(plan is { Activo: false } && anterior?.Plan != plan.IdPlan, "idPlan", "Ese plan está dado de baja.")
+            .Lanzar();
+    }
+
     private async Task VerificarDniLibre(string dni, int? exceptoId, CancellationToken ct)
     {
         if (await pacientes.ExisteDniAsync(dni, exceptoId, ct))
@@ -104,5 +131,5 @@ public sealed class ServicioPacientes(IRepositorioPacientes pacientes, IUsuarioA
 
     private static DatosPaciente Datos(Paciente p) => new(
         p.Nombre, p.Apellido, p.Dni, p.FechaNacimiento, p.Direccion, p.Localidad, p.CodigoPostal, p.Email,
-        p.Telefono, p.TelefonoLaboral, p.Empresa, p.ObraSocial, p.NumeroAfiliado, p.PlanCobertura);
+        p.Telefono, p.TelefonoLaboral, p.Empresa, p.IdObraSocial, p.NumeroAfiliado, p.IdPlan);
 }

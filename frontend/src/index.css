@@ -819,3 +819,11 @@ button:disabled {
   border-color: var(--acento);
   color: #fff;
 }
+
+/* Lista de valores de una obra social: una columna por plan. */
+.tabla-valores td:nth-child(2) {
+  min-width: 14rem;
+}
+.tabla-valores .importe-cargo {
+  width: 7.5rem;
+}

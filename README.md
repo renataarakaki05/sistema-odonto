@@ -12,7 +12,7 @@ Sistema para un consultorio odontológico/ortodóntico chico (una odontóloga y 
 - **Asistencia:** la llegada del paciente (Presente / Tardanza / Ausente) se registra aparte de la confirmación de la atención por parte de la odontóloga.
 - **Consultas:** procedimientos, observaciones, fotos y firma del paciente.
 - **Cobros:** cargos y pagos independientes, pagos parciales aplicados a uno o varios cargos, saldos y alertas de deuda.
-- **Obras sociales:** tarifas y condiciones según la cobertura (OSDE, Swiss Medical, Galeno, Medifé).
+- **Obras sociales:** obras sociales con sus planes (y la edad que cubre cada uno), prácticas y listas de valores con fecha de vigencia. La planilla de Excel que manda la obra social (por ejemplo, Galeno) se importa directo; las demás se cargan a mano o copiando la lista anterior.
 - **Usuarios:** permisos por rol (odontóloga / recepcionista) y auditoría.
 - **Cobros y deudas (hecho):** cuenta en la ficha con cargos y pagos, reparto manual de cada pago entre cargos con saldo a favor, anulación con motivo, deudores con deuda vencida, contactos de cobranza y transferencias pendientes de factura.
 - **Consultas (hecho):** se anotan desde el turno al que el paciente llegó (motivo, trabajos, evolución y próximo control), se corrigen solo el mismo día y después reciben aclaraciones; recepción genera el cargo desde la consulta o marca que no se cobra.
@@ -46,9 +46,9 @@ tests/
 frontend/                        Aplicación web (React + TypeScript)
 .github/workflows/ci.yml         Integración continua
 base-de-datos/
-  01_esquema_actual.sql   Esquema completo y vigente: 25 tablas, restricciones y triggers
+  01_esquema_actual.sql   Esquema completo y vigente: 29 tablas, restricciones y triggers
   NN_migracion_*.sql      Cambios aplicados sobre la base, en orden (ya incluidos en 01)
-  pruebas/                160 pruebas: turnos, disponibilidad, pagos, deudas, consultas, historia clínica, permisos, auditoría y odontograma (no dejan datos)
+  pruebas/                178 pruebas: turnos, disponibilidad, pagos, deudas, consultas, historia clínica, permisos, auditoría, odontograma y obras sociales (no dejan datos)
   mantenimiento/          Backups programados, prueba de restauración, usuario de la aplicación, exportación del esquema
   demo/                   Base de demostración con pacientes y un día de consultorio ficticios
 docs/
